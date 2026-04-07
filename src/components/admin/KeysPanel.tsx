@@ -1,0 +1,147 @@
+"use client";
+import { useState } from "react";
+import { Lock, LockOpen, Trash2, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
+import PageHeader from "@/components/ui/PageHeader";
+import Badge from "@/components/ui/Badge";
+import EmptyState from "@/components/ui/EmptyState";
+import { useMunicipalityKeys } from "@/hooks/useMunicipalityKeys";
+
+export default function KeysPanel() {
+  const { data, loading, refetch, toggleBlock, remove } = useMunicipalityKeys();
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"" | "active" | "blocked">("");
+
+  const handleToggle = async (id: string, current: boolean, label: string) => {
+    const action = current ? "desbloquear" : "bloquear";
+    if (!confirm(`Deseja ${action} a chave "${label}"?`)) return;
+    try {
+      await toggleBlock(id, !current);
+      toast.success(current ? "Chave desbloqueada" : "Chave bloqueada para funcionários");
+    } catch { toast.error("Erro ao alterar bloqueio"); }
+  };
+
+  const handleDelete = async (id: string, label: string) => {
+    if (!confirm(`Remover permanentemente a chave "${label}"?`)) return;
+    try { await remove(id); toast.success("Chave removida"); }
+    catch { toast.error("Erro ao remover"); }
+  };
+
+  const filtered = data.filter(k => {
+    if (statusFilter === "active" && k.is_blocked) return false;
+    if (statusFilter === "blocked" && !k.is_blocked) return false;
+    if (search) {
+      const q = search.toLowerCase();
+      if (
+        !(k.municipality?.name ?? "").toLowerCase().includes(q) &&
+        !(k.municipality?.state ?? "").toLowerCase().includes(q) &&
+        !(k.key_type?.name ?? "").toLowerCase().includes(q)
+      ) return false;
+    }
+    return true;
+  });
+
+  return (
+    <div>
+      <PageHeader
+        title="Chaves de Acesso"
+        subtitle="Gerencie e bloqueie/desbloqueie chaves por município. Para adicionar chaves, vá em Municípios."
+        action={
+          <button onClick={refetch} style={{
+            display:"flex",alignItems:"center",gap:7,padding:"7px 14px",fontSize:13,fontWeight:600,
+            fontFamily:"var(--font)",background:"transparent",color:"var(--text-muted)",
+            border:"1px solid var(--border)",borderRadius:"var(--radius-sm)",cursor:"pointer",
+          }}><RefreshCw size={13}/> Atualizar</button>
+        }
+      />
+
+      <div style={{ display:"flex", gap:8, marginBottom:16, flexWrap:"wrap" }}>
+        <input
+          placeholder="Buscar por município, estado ou tipo..."
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          style={{
+            background:"var(--surface-2)", border:"1px solid var(--border)",
+            borderRadius:"var(--radius-sm)", padding:"8px 14px", color:"var(--text)",
+            fontSize:13, fontFamily:"var(--font)", outline:"none", width:300,
+          }}
+        />
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as "" | "active" | "blocked")}
+          style={{
+            background:"var(--surface-2)", border:"1px solid var(--border)",
+            borderRadius:"var(--radius-sm)", padding:"8px 12px", color:"var(--text)",
+            fontSize:13, fontFamily:"var(--font)", outline:"none", width:160,
+          }}
+        >
+          <option value="">Todos os status</option>
+          <option value="active">✓ Ativas</option>
+          <option value="blocked">🔒 Bloqueadas</option>
+        </select>
+      </div>
+
+      {loading ? (
+        <div style={{ display:"flex",justifyContent:"center",padding:60 }}><div className="spinner"/></div>
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Município</th>
+                <th>Estado</th>
+                <th>Tipo</th>
+                <th>Chave</th>
+                <th>Status</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.length === 0 && <EmptyState icon="🔑" message={search ? "Nenhuma chave encontrada para esta busca." : "Nenhuma chave cadastrada. Vá em Municípios para adicionar."} />}
+              {filtered.map(k => {
+                const label = `${k.municipality?.name} / ${k.key_type?.name}`;
+                return (
+                  <tr key={k.id}>
+                    <td style={{ fontWeight:600 }}>{k.municipality?.name ?? "—"}</td>
+                    <td><Badge variant="blue">{k.municipality?.state ?? "—"}</Badge></td>
+                    <td><Badge variant="gold">{k.key_type?.name ?? "—"}</Badge></td>
+                    <td>
+                      <span style={{ fontFamily:"var(--mono)",fontSize:12,color:"var(--accent)",letterSpacing:"0.5px" }}>
+                        {k.key_value}
+                      </span>
+                    </td>
+                    <td>
+                      {k.is_blocked
+                        ? <Badge variant="red">🔒 Bloqueada</Badge>
+                        : <Badge variant="green">✓ Ativa</Badge>
+                      }
+                    </td>
+                    <td>
+                      <div style={{ display:"flex", gap:6 }}>
+                        <button onClick={() => handleToggle(k.id, k.is_blocked, label)} style={{
+                          display:"inline-flex",alignItems:"center",gap:6,padding:"6px 12px",fontSize:12,
+                          fontWeight:600,fontFamily:"var(--font)",cursor:"pointer",
+                          background: k.is_blocked ? "var(--success-dim)" : "var(--gold-dim)",
+                          color: k.is_blocked ? "var(--success)" : "var(--gold)",
+                          border: `1px solid ${k.is_blocked ? "rgba(0,212,138,0.2)" : "rgba(245,166,35,0.2)"}`,
+                          borderRadius:"var(--radius-sm)",
+                        }}>
+                          {k.is_blocked ? <><LockOpen size={12}/> Desbloquear</> : <><Lock size={12}/> Bloquear</>}
+                        </button>
+                        <button onClick={() => handleDelete(k.id, label)} style={{
+                          display:"inline-flex",alignItems:"center",justifyContent:"center",
+                          padding:"6px 10px",background:"var(--danger-dim)",color:"var(--danger)",
+                          border:"1px solid rgba(240,76,106,0.2)",borderRadius:"var(--radius-sm)",cursor:"pointer",
+                        }}><Trash2 size={13}/></button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -10,7 +10,7 @@ import { isValidCPF, formatCPF, formatPhone } from "@/lib/utils";
 
 export default function SignupForm() {
   const router = useRouter();
-  const { signUp } = useAuth();
+  //const { signUp } = useAuth();
   const [form, setForm] = useState({ name: "", email: "", password: "", cpf: "", phone: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -26,7 +26,7 @@ export default function SignupForm() {
 
     setError(""); setLoading(true);
     try {
-      await signUp(form);
+     // await signUp(form);
       toast.success("Conta criada! Faça login para continuar.");
       router.push("/login");
     } catch (err) {

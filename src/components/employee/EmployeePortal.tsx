@@ -1,12 +1,12 @@
 "use client";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, LogOut, User, MapPin, Key, KeyRound } from "lucide-react";
+import { Eye, EyeOff, LogOut, User, MapPin, Key, Settings } from "lucide-react";
 import { toast } from "sonner";
 import Logo from "@/components/ui/Logo";
 import Badge from "@/components/ui/Badge";
 import CopyButton from "@/components/ui/CopyButton";
-import ChangePasswordModal from "./ChangePasswordModal";
+import SettingsModal from "./SettingsModal";
 import { useAuth } from "@/hooks/useAuth";
 import { logService } from "@/services/logs.service";
 import { employeeMunicipalityService } from "@/services/employeeMunicipalities.service";
@@ -89,7 +89,7 @@ export default function EmployeePortal() {
   const { employee, signOut } = useAuth();
   const [links, setLinks] = useState<EmployeeMunicipality[]>([]);
   const [loadingLinks, setLoadingLinks] = useState(true);
-  const [showChangePassword, setShowChangePassword] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
   const initials = employee?.name?.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase() ?? "FN";
 
@@ -122,13 +122,13 @@ export default function EmployeePortal() {
         <Logo size="sm" />
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <Badge variant="blue">Funcionário</Badge>
-          <button onClick={() => setShowChangePassword(true)} style={{
+          <button onClick={() => setShowSettings(true)} style={{
             display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 13px",
             fontSize: 13, fontWeight: 600, fontFamily: "var(--font)",
             background: "var(--accent-dim)", color: "var(--accent)",
             border: "1px solid rgba(0,196,245,0.18)", borderRadius: "var(--radius-sm)", cursor: "pointer",
           }}>
-            <KeyRound size={13} /> Alterar Senha
+            <Settings size={13} /> Configurações
           </button>
           <button onClick={handleSignOut} style={{
             display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 13px",
@@ -222,7 +222,7 @@ export default function EmployeePortal() {
         </div>
       </div>
 
-      {showChangePassword && <ChangePasswordModal onClose={() => setShowChangePassword(false)} />}
+      {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
     </div>
   );
 }

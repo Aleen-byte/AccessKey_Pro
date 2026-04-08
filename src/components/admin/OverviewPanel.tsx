@@ -18,6 +18,7 @@ export default function OverviewPanel() {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [logs, setLogs] = useState<Log[]>([]);
   const [keys, setKeys] = useState<MunicipalityKey[]>([]);
+  const [todayCount, setTodayCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -26,11 +27,13 @@ export default function OverviewPanel() {
       employeeService.list(),
       logService.list(8),
       municipalityKeyService.listAll(),
-    ]).then(([m, e, l, k]) => {
+      logService.countToday(),
+    ]).then(([m, e, l, k, tc]) => {
       setMunicipalities(m);
       setEmployees(e);
       setLogs(l);
       setKeys(k);
+      setTodayCount(tc);
     }).finally(() => setLoading(false));
   }, []);
 
@@ -59,7 +62,7 @@ export default function OverviewPanel() {
         <StatCard icon={<MapPin size={22} />} value={municipalities.length} label="Municípios" color="blue" />
         <StatCard icon={<Users size={22} />} value={employees.length} label="Funcionários" color="gold" />
         <StatCard icon={<Key size={22} />} value={activeKeys} label={`Chaves Ativas${blockedKeys > 0 ? ` (${blockedKeys} bloq.)` : ""}`} color="green" />
-        <StatCard icon={<ScrollText size={22} />} value={logs.length} label="Eventos Recentes" color="red" />
+        <StatCard icon={<ScrollText size={22} />} value={todayCount} label="Eventos Hoje" color="red" />
       </div>
 
       {/* Recent Activity */}

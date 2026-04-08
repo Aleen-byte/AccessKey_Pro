@@ -4,7 +4,7 @@ import { type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  LayoutDashboard, MapPin, Users, Key, ScrollText, LogOut,
+  LayoutDashboard, MapPin, Users, Key, ScrollText, LogOut, Settings,
 } from "lucide-react";
 import Logo from "@/components/ui/Logo";
 import Badge from "@/components/ui/Badge";
@@ -19,12 +19,17 @@ const NAV = [
   { href: "/logs",           label: "Logs",         Icon: ScrollText },
 ];
 
+const NAV_BOTTOM = [
+  { href: "/settings", label: "Configurações", Icon: Settings },
+];
+
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard":      "Visão Geral",
   "/municipalities": "Municípios",
   "/employees":      "Funcionários",
   "/keys":           "Chaves de Acesso",
   "/logs":           "Logs do Sistema",
+  "/settings":       "Configurações",
 };
 
 export default function AdminShell({ children }: { children: ReactNode }) {
@@ -95,6 +100,31 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                   border: active ? "1px solid rgba(0,196,245,0.14)" : "1px solid transparent",
                   transition: "all 0.15s",
                   marginBottom: 2,
+                }}
+              >
+                <Icon size={15} />
+                {label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        {/* Bottom nav */}
+        <nav style={{ padding: "0 10px 10px" }}>
+          {NAV_BOTTOM.map(({ href, label, Icon }) => {
+            const active = pathname === href;
+            return (
+              <Link
+                key={href}
+                href={href}
+                style={{
+                  display: "flex", alignItems: "center", gap: 10,
+                  padding: "9px 10px", borderRadius: "var(--radius-sm)",
+                  fontSize: 13, fontWeight: 500, textDecoration: "none",
+                  color: active ? "var(--accent)" : "var(--text-muted)",
+                  background: active ? "var(--accent-dim)" : "transparent",
+                  border: active ? "1px solid rgba(0,196,245,0.14)" : "1px solid transparent",
+                  transition: "all 0.15s",
                 }}
               >
                 <Icon size={15} />

@@ -6,6 +6,18 @@ import type { Log, LogType } from "@/types";
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const logService = {
+  async countToday(): Promise<number> {
+    const supabase = createClient();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const { count, error } = await supabase
+      .from("logs")
+      .select("*", { count: "exact", head: true })
+      .gte("created_at", today.toISOString());
+    if (error) throw new Error(error.message);
+    return count ?? 0;
+  },
+
   async list(limit = 200): Promise<Log[]> {
     const supabase = createClient();
     const { data, error } = await supabase

@@ -38,6 +38,30 @@
   --sidebar-w: 244px;
 }
 
+/* ─── LIGHT THEME ─── */
+[data-theme="light"] {
+  --bg: #eef3f9;
+  --surface: #ffffff;
+  --surface-2: #f2f6fb;
+  --surface-3: #e6eef6;
+  --border: #c8d8e8;
+  --border-light: #b4c8dc;
+  --accent: #0082b4;
+  --accent-dim: rgba(0, 130, 180, 0.1);
+  --accent-glow: rgba(0, 130, 180, 0.25);
+  --gold: #a06800;
+  --gold-dim: rgba(160, 104, 0, 0.1);
+  --text: #192435;
+  --text-muted: #4e6880;
+  --text-dim: #94adc4;
+  --danger: #c42844;
+  --danger-dim: rgba(196, 40, 68, 0.09);
+  --success: #007050;
+  --success-dim: rgba(0, 112, 80, 0.1);
+  --warning: #a06800;
+  --shadow: 0 8px 40px rgba(0, 50, 100, 0.1);
+}
+
 /* ─── BASE ─── */
 html {
   scroll-behavior: smooth;
@@ -211,7 +235,7 @@ td {
   vertical-align: middle;
 }
 
-tr:hover td { background: rgba(255, 255, 255, 0.012); }
+tr:hover td { background: var(--surface-2); }
 
 /* ─── FORM ─── */
 .field { margin-bottom: 15px; }
@@ -256,7 +280,7 @@ tr:hover td { background: rgba(255, 255, 255, 0.012); }
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgba(0, 0, 0, 0.72);
+  background: rgba(0, 20, 50, 0.55);
   backdrop-filter: blur(5px);
   display: grid;
   place-items: center;

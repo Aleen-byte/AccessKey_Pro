@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Plus, Pencil, Trash2, MapPin, X } from "lucide-react";
+import { Plus, Pencil, Trash2, MapPin, X, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/ui/PageHeader";
 import Modal from "@/components/ui/Modal";
@@ -187,6 +187,7 @@ function ManageMunicipalitiesModal({ employee, onClose }: { employee: Employee; 
 export default function EmployeesPanel() {
   const { data, loading, create, update, remove } = useEmployees();
   const [search, setSearch] = useState("");
+  const [revealedCpfs, setRevealedCpfs] = useState<Set<string>>(new Set());
   const [editModal, setEditModal] = useState<"add" | { edit: Employee } | null>(null);
   const [muniModal, setMuniModal] = useState<Employee | null>(null);
   const [form, setForm] = useState<EmployeeFormData>(EMPTY_FORM);
@@ -194,6 +195,11 @@ export default function EmployeesPanel() {
   const [formErr, setFormErr] = useState("");
 
   const set = (k: keyof EmployeeFormData, v: string) => setForm(f=>({...f,[k]:v}));
+  const toggleCpf = (id: string) => setRevealedCpfs(prev => {
+    const next = new Set(prev);
+    next.has(id) ? next.delete(id) : next.add(id);
+    return next;
+  });
   const openAdd = () => { setForm(EMPTY_FORM); setFormErr(""); setEditModal("add"); };
   const openEdit = (emp: Employee) => {
     setForm({ name:emp.name,email:emp.email,cpf:emp.cpf,phone:emp.phone,role:emp.role });
@@ -254,7 +260,17 @@ export default function EmployeesPanel() {
                   <tr key={emp.id}>
                     <td style={{ fontWeight:600 }}>{emp.name}</td>
                     <td style={{ color:"var(--text-muted)",fontSize:13 }}>{emp.email}</td>
-                    <td style={{ fontFamily:"var(--mono)",fontSize:12 }}>{emp.cpf}</td>
+                    <td style={{ fontFamily:"var(--mono)",fontSize:12 }}>
+                      <div style={{ display:"flex",alignItems:"center",gap:6 }}>
+                        <span>{revealedCpfs.has(emp.id) ? emp.cpf : "•••.•••.•••-••"}</span>
+                        <button onClick={() => toggleCpf(emp.id)} style={{
+                          display:"inline-flex",alignItems:"center",padding:"2px 4px",background:"transparent",
+                          border:"none",cursor:"pointer",color:"var(--text-muted)",
+                        }}>
+                          {revealedCpfs.has(emp.id) ? <EyeOff size={12}/> : <Eye size={12}/>}
+                        </button>
+                      </div>
+                    </td>
                     <td>
                       <button onClick={() => setMuniModal(emp)} style={{
                         display:"inline-flex",alignItems:"center",gap:5,padding:"4px 10px",fontSize:12,

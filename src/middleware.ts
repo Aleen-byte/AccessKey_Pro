@@ -3,7 +3,7 @@ import { createMiddlewareClient } from "@/lib/supabase/middleware";
 
 // /signup is no longer a public route — only admins create employees
 const PUBLIC_ROUTES = ["/login"];
-const ADMIN_ROUTES = ["/dashboard", "/municipalities", "/employees", "/keys", "/logs"];
+const ADMIN_ROUTES = ["/dashboard", "/municipalities", "/employees", "/keys", "/logs", "/settings"];
 const EMPLOYEE_ROUTES = ["/portal"];
 
 export async function middleware(request: NextRequest) {

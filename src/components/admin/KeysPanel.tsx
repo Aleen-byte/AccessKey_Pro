@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Lock, LockOpen, Trash2, RefreshCw } from "lucide-react";
+import { Lock, LockOpen, Trash2, RefreshCw, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/ui/PageHeader";
 import Badge from "@/components/ui/Badge";
@@ -11,6 +11,13 @@ export default function KeysPanel() {
   const { data, loading, refetch, toggleBlock, remove } = useMunicipalityKeys();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"" | "active" | "blocked">("");
+  const [revealedKeys, setRevealedKeys] = useState<Set<string>>(new Set());
+
+  const toggleKey = (id: string) => setRevealedKeys(prev => {
+    const next = new Set(prev);
+    next.has(id) ? next.delete(id) : next.add(id);
+    return next;
+  });
 
   const handleToggle = async (id: string, current: boolean, label: string) => {
     const action = current ? "desbloquear" : "bloquear";
@@ -106,9 +113,17 @@ export default function KeysPanel() {
                     <td><Badge variant="blue">{k.municipality?.state ?? "—"}</Badge></td>
                     <td><Badge variant="gold">{k.key_type?.name ?? "—"}</Badge></td>
                     <td>
-                      <span style={{ fontFamily:"var(--mono)",fontSize:12,color:"var(--accent)",letterSpacing:"0.5px" }}>
-                        {k.key_value}
-                      </span>
+                      <div style={{ display:"flex",alignItems:"center",gap:6 }}>
+                        <span style={{ fontFamily:"var(--mono)",fontSize:12,color:"var(--accent)",letterSpacing:"0.5px" }}>
+                          {revealedKeys.has(k.id) ? k.key_value : "•".repeat(Math.min(k.key_value?.length ?? 16, 24))}
+                        </span>
+                        <button onClick={() => toggleKey(k.id)} style={{
+                          display:"inline-flex",alignItems:"center",padding:"2px 4px",background:"transparent",
+                          border:"none",cursor:"pointer",color:"var(--text-muted)",
+                        }}>
+                          {revealedKeys.has(k.id) ? <EyeOff size={12}/> : <Eye size={12}/>}
+                        </button>
+                      </div>
                     </td>
                     <td>
                       {k.is_blocked

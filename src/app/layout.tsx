@@ -7,6 +7,9 @@ import { Toaster } from "sonner";
 export const metadata: Metadata = {
   title: "AccessKey Pro — Sistema de Chaves de Acesso",
   description: "Gerenciamento seguro de chaves de acesso municipais",
+  icons: {
+    icon: "/favicon.svg",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

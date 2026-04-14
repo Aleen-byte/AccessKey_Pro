@@ -110,7 +110,7 @@ function KeyTypesModal({ onClose }: { onClose: () => void }) {
 function ManageKeysModal({ municipality, onClose }: { municipality: Municipality; onClose: () => void }) {
   const { data: keyTypes } = useKeyTypes();
   const { data: keys, loading, create, remove } = useMunicipalityKeys(municipality.id);
-  const [form, setForm] = useState({ key_type_id: "", key_value: "" });
+  const [form, setForm] = useState({ key_type_id: "", key_value: "", key_date: "" });
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
 
@@ -123,8 +123,13 @@ function ManageKeysModal({ municipality, onClose }: { municipality: Municipality
     if (!form.key_value.trim()) return setErr("Informe o valor da chave");
     setSaving(true); setErr("");
     try {
-      await create({ municipality_id: municipality.id, key_type_id: form.key_type_id, key_value: form.key_value });
-      setForm({ key_type_id: "", key_value: "" });
+      await create({
+        municipality_id: municipality.id,
+        key_type_id: form.key_type_id,
+        key_value: form.key_value,
+        key_date: form.key_date || null,
+      });
+      setForm({ key_type_id: "", key_value: "", key_date: "" });
       toast.success("Chave adicionada");
     } catch (e) { setErr(e instanceof Error ? e.message : "Erro ao salvar"); }
     finally { setSaving(false); }
@@ -155,6 +160,8 @@ function ManageKeysModal({ municipality, onClose }: { municipality: Municipality
           </select>
           <input style={{...inputStyle,flex:1,minWidth:140}} placeholder="Valor da chave"
             value={form.key_value} onChange={(e) => setForm(f=>({...f,key_value:e.target.value}))} />
+          <input type="date" style={{...inputStyle,flex:"0 0 150px"}} title="Data de validade (opcional)"
+            value={form.key_date} onChange={(e) => setForm(f=>({...f,key_date:e.target.value}))} />
           <button onClick={handleAdd} disabled={saving} style={{
             padding:"9px 14px", fontSize:13, fontWeight:600, fontFamily:"var(--font)",
             background:"var(--accent-dim)", color:"var(--accent)",
@@ -189,6 +196,11 @@ function ManageKeysModal({ municipality, onClose }: { municipality: Municipality
               <span style={{ fontFamily:"var(--mono)", fontSize:12, color:"var(--accent)", flex:1, letterSpacing:"0.5px" }}>
                 {k.key_value}
               </span>
+              {k.key_date && (
+                <span style={{ fontSize:11, color:"var(--text-muted)" }}>
+                  {new Date(k.key_date + "T00:00:00").toLocaleDateString("pt-BR")}
+                </span>
+              )}
               {k.is_blocked && <Badge variant="red">Bloqueada</Badge>}
               <button onClick={() => handleDelete(k)} style={{
                 padding:"5px 10px", background:"var(--danger-dim)", color:"var(--danger)",
@@ -204,7 +216,7 @@ function ManageKeysModal({ municipality, onClose }: { municipality: Municipality
 }
 
 // ── MAIN PANEL ────────────────────────────────────────────────────────────────
-const EMPTY_FORM: MunicipalityFormData = { name: "", state: "" };
+const EMPTY_FORM: MunicipalityFormData = { name: "", state: "", cnpj: "" };
 
 export default function MunicipalitiesPanel() {
   const { data, loading, create, update, remove, refetch } = useMunicipalities();
@@ -219,7 +231,7 @@ export default function MunicipalitiesPanel() {
   const set = (k: keyof MunicipalityFormData, v: string) => setForm(f => ({ ...f, [k]: v }));
 
   const openAdd = () => { setForm(EMPTY_FORM); setFormErr(""); setEditModal("add"); };
-  const openEdit = (m: Municipality) => { setForm({ name:m.name, state:m.state }); setFormErr(""); setEditModal({ edit:m }); };
+  const openEdit = (m: Municipality) => { setForm({ name:m.name, state:m.state, cnpj:m.cnpj ?? "" }); setFormErr(""); setEditModal({ edit:m }); };
 
   const handleSave = async () => {
     if (!form.name.trim() || !form.state.trim()) return setFormErr("Nome e estado obrigatórios");
@@ -358,6 +370,13 @@ export default function MunicipalitiesPanel() {
               <label>Estado * (2 letras)</label>
               <input placeholder="SP" value={form.state}
                 onChange={(e) => set("state", e.target.value.toUpperCase())} maxLength={2} />
+            </div>
+          </div>
+          <div className="field-row">
+            <div className="field">
+              <label>CNPJ</label>
+              <input placeholder="00.000.000/0000-00" value={form.cnpj ?? ""}
+                onChange={(e) => set("cnpj", e.target.value)} maxLength={18} />
             </div>
           </div>
         </Modal>

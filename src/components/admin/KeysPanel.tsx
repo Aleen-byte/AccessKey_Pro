@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { Lock, LockOpen, Trash2, RefreshCw, Eye, EyeOff } from "lucide-react";
+import { Lock, LockOpen, Trash2, RefreshCw, Eye, EyeOff, Clock } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/ui/PageHeader";
 import Badge from "@/components/ui/Badge";
@@ -34,19 +34,25 @@ export default function KeysPanel() {
     catch { toast.error("Erro ao remover"); }
   };
 
-  const filtered = data.filter(k => {
-    if (statusFilter === "active" && k.is_blocked) return false;
-    if (statusFilter === "blocked" && !k.is_blocked) return false;
-    if (search) {
-      const q = search.toLowerCase();
-      if (
-        !(k.municipality?.name ?? "").toLowerCase().includes(q) &&
-        !(k.municipality?.state ?? "").toLowerCase().includes(q) &&
-        !(k.key_type?.name ?? "").toLowerCase().includes(q)
-      ) return false;
-    }
-    return true;
-  });
+  const filtered = data
+    .filter(k => {
+      if (statusFilter === "active" && k.is_blocked) return false;
+      if (statusFilter === "blocked" && !k.is_blocked) return false;
+      if (search) {
+        const q = search.toLowerCase();
+        if (
+          !(k.municipality?.name ?? "").toLowerCase().includes(q) &&
+          !(k.municipality?.state ?? "").toLowerCase().includes(q) &&
+          !(k.key_type?.name ?? "").toLowerCase().includes(q)
+        ) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      const mA = (a.municipality?.name ?? "").localeCompare(b.municipality?.name ?? "", "pt-BR");
+      if (mA !== 0) return mA;
+      return (a.key_type?.name ?? "").localeCompare(b.key_type?.name ?? "", "pt-BR");
+    });
 
   return (
     <div>
@@ -99,6 +105,7 @@ export default function KeysPanel() {
                 <th>Estado</th>
                 <th>Tipo</th>
                 <th>Chave</th>
+                <th>Validade</th>
                 <th>Status</th>
                 <th>Ações</th>
               </tr>
@@ -107,6 +114,19 @@ export default function KeysPanel() {
               {filtered.length === 0 && <EmptyState icon="🔑" message={search ? "Nenhuma chave encontrada para esta busca." : "Nenhuma chave cadastrada. Vá em Municípios para adicionar."} />}
               {filtered.map(k => {
                 const label = `${k.municipality?.name} / ${k.key_type?.name}`;
+                const today = new Date(); today.setHours(0,0,0,0);
+                const daysUntilExpiry = k.key_date ? (() => {
+                  const created = new Date(k.key_date + "T00:00:00");
+                  const expiry = new Date(created.getTime() + 30 * 86_400_000);
+                  return Math.floor((expiry.getTime() - today.getTime()) / 86_400_000);
+                })() : null;
+                const dateColor = daysUntilExpiry === null
+                  ? "var(--text-muted)"
+                  : daysUntilExpiry < 0
+                    ? "var(--danger)"
+                    : daysUntilExpiry <= 7
+                      ? "var(--gold)"
+                      : "var(--text-muted)";
                 return (
                   <tr key={k.id}>
                     <td style={{ fontWeight:600 }}>{k.municipality?.name ?? "—"}</td>
@@ -124,6 +144,21 @@ export default function KeysPanel() {
                           {revealedKeys.has(k.id) ? <EyeOff size={12}/> : <Eye size={12}/>}
                         </button>
                       </div>
+                    </td>
+                    <td>
+                      {k.key_date ? (
+                        <div style={{ display:"inline-flex", alignItems:"center", gap:5, color:dateColor, fontSize:12 }}>
+                          <Clock size={12} color={dateColor} />
+                          {new Date(k.key_date + "T00:00:00").toLocaleDateString("pt-BR")}
+                          {daysUntilExpiry !== null && daysUntilExpiry >= 0 && daysUntilExpiry <= 7 && (
+                            <span style={{ fontWeight:700 }}>
+                              ({daysUntilExpiry === 0 ? "hoje" : `${daysUntilExpiry}d`})
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span style={{ color:"var(--text-muted)", fontSize:12 }}>—</span>
+                      )}
                     </td>
                     <td>
                       {k.is_blocked

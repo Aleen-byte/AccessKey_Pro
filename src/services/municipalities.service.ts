@@ -27,7 +27,7 @@ export const municipalityService = {
     const supabase = createClient();
     const { data, error } = await supabase
       .from("municipalities")
-      .insert({ name: form.name, state: form.state.toUpperCase() })
+      .insert({ name: form.name, state: form.state.toUpperCase(), cnpj: form.cnpj?.trim() || null })
       .select()
       .single();
     if (error) return { error: error.message };
@@ -38,7 +38,7 @@ export const municipalityService = {
     const supabase = createClient();
     const { data, error } = await supabase
       .from("municipalities")
-      .update({ name: form.name, state: form.state.toUpperCase() })
+      .update({ name: form.name, state: form.state.toUpperCase(), cnpj: form.cnpj?.trim() || null })
       .eq("id", id)
       .select()
       .single();

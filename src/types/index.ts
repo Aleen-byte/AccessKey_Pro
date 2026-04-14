@@ -8,6 +8,7 @@ export interface Municipality {
   id: string;
   name: string;
   state: string;
+  cnpj?: string | null;
   created_at?: string;
   // joined
   municipality_keys?: MunicipalityKey[];
@@ -26,6 +27,7 @@ export interface MunicipalityKey {
   key_type_id: string;
   key_value: string;
   is_blocked: boolean;
+  key_date?: string | null;
   created_at?: string;
   // joined
   key_type?: KeyType | null;
@@ -94,6 +96,7 @@ export interface LoginFormData {
 export interface MunicipalityFormData {
   name: string;
   state: string;
+  cnpj?: string;
 }
 
 export interface KeyTypeFormData {
@@ -105,6 +108,7 @@ export interface MunicipalityKeyFormData {
   municipality_id: string;
   key_type_id: string;
   key_value: string;
+  key_date?: string | null;
 }
 
 export interface EmployeeFormData {

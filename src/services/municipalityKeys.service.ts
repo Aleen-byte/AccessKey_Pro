@@ -32,6 +32,7 @@ export const municipalityKeyService = {
         key_type_id: form.key_type_id,
         key_value: form.key_value.trim(),
         is_blocked: false,
+        ...(form.key_date ? { key_date: form.key_date } : {}),
       })
       .select("*, key_type:key_types(id,name)")
       .single();

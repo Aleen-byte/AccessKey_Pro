@@ -54,12 +54,16 @@ function buildStats(logs: Log[]): ReportStats {
   };
 }
 
+function cleanDesc(description: string | null | undefined): string {
+  return (description ?? "").replace(/\s*\[key:[^\]]+\]/g, "").trim();
+}
+
 function exportCSV(logs: Log[], from: string, to: string) {
   const header = "Tipo,Usuário,Descrição,Data/Hora\n";
   const rows = logs.map(l => {
     const type = LOG_TYPES[l.type as keyof typeof LOG_TYPES]?.label ?? l.type;
     const date = new Date(l.created_at).toLocaleString("pt-BR");
-    const desc = `"${(l.description ?? "").replace(/"/g, '""')}"`;
+    const desc = `"${cleanDesc(l.description).replace(/"/g, '""')}"`;
     return `${type},${l.user_email},${desc},${date}`;
   });
   const csv = header + rows.join("\n");
@@ -350,7 +354,7 @@ export default function ReportModal({ onClose }: { onClose: () => void }) {
                             {log.user_email}
                           </td>
                           <td style={{ padding: "7px 12px", fontSize: 12, color: "var(--text-muted)", maxWidth: 240 }}>
-                            {log.description}
+                            {cleanDesc(log.description)}
                           </td>
                           <td style={{ padding: "7px 12px", fontSize: 11, color: "var(--text-muted)", whiteSpace: "nowrap" }}>
                             {new Date(log.created_at).toLocaleString("pt-BR")}

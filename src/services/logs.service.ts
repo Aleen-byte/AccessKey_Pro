@@ -39,6 +39,24 @@ export const logService = {
     await supabase.from("logs").insert({ type, user_email: userEmail, description });
   },
 
+  async addKeyExpiredOnce(
+    keyId: string,
+    userEmail: string,
+    description: string
+  ): Promise<void> {
+    const supabase = createClient();
+    const marker = `[key:${keyId}]`;
+    const { count } = await supabase
+      .from("logs")
+      .select("*", { count: "exact", head: true })
+      .eq("type", "key_expired")
+      .like("description", `%${marker}%`);
+    if (count && count > 0) return;
+    await supabase
+      .from("logs")
+      .insert({ type: "key_expired", user_email: userEmail, description: `${description} ${marker}` });
+  },
+
   async listByDateRange(from: string, to: string): Promise<Log[]> {
     const supabase = createClient();
     const toDate = new Date(to);

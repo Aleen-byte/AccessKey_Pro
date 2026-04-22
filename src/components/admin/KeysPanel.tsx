@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Lock, LockOpen, Trash2, RefreshCw, Eye, EyeOff, Clock } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/ui/PageHeader";
@@ -15,19 +15,17 @@ export default function KeysPanel() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"" | "active" | "blocked">("");
   const [revealedKeys, setRevealedKeys] = useState<Set<string>>(new Set());
-  const loggedExpiredRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (loading || !session) return;
     const today = new Date(); today.setHours(0, 0, 0, 0);
     data.forEach(k => {
-      if (!k.key_date || loggedExpiredRef.current.has(k.id)) return;
+      if (!k.key_date) return;
       const created = new Date(k.key_date + "T00:00:00");
       const expiry = new Date(created.getTime() + 30 * 86_400_000);
       if (expiry < today) {
-        loggedExpiredRef.current.add(k.id);
-        logService.add(
-          "key_expired",
+        logService.addKeyExpiredOnce(
+          k.id,
           session.user.email,
           `Chave expirada: ${k.municipality?.name} / ${k.key_type?.name} (venceu em ${expiry.toLocaleDateString("pt-BR")})`
         ).catch(() => {});

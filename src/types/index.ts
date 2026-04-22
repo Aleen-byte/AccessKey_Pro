@@ -74,7 +74,18 @@ export type LogType =
   | "signup"
   | "key_access"
   | "failed_login"
-  | "data_change";
+  | "data_change"
+  | "municipality_created"
+  | "municipality_deleted"
+  | "key_created"
+  | "key_deleted"
+  | "key_blocked"
+  | "key_unblocked"
+  | "employee_created"
+  | "employee_deleted"
+  | "employee_municipality_assigned"
+  | "employee_municipality_removed"
+  | "key_expired";
 
 export interface AuthUser {
   id: string;

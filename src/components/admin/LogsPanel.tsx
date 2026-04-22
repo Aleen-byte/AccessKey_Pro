@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { RefreshCw, Trash2, X } from "lucide-react";
+import { RefreshCw, Trash2, X, FileBarChart } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/ui/PageHeader";
 import Badge from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
+import ReportModal from "@/components/admin/ReportModal";
 import { useLogs } from "@/hooks/useLogs";
 import { logService } from "@/services/logs.service";
 import { formatDate } from "@/lib/utils";
@@ -22,6 +23,7 @@ export default function LogsPanel() {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [dateFilter, setDateFilter] = useState("");
+  const [reportOpen, setReportOpen] = useState(false);
 
   const handleClear = async () => {
     if (!confirm("Apagar todos os logs? Esta ação não pode ser desfeita.")) return;
@@ -60,6 +62,19 @@ export default function LogsPanel() {
         subtitle={`${filtered.length} de ${data.length} eventos`}
         action={
           <div style={{ display: "flex", gap: 8 }}>
+            <button
+              onClick={() => setReportOpen(true)}
+              style={{
+                display: "inline-flex", alignItems: "center", gap: 6,
+                padding: "7px 13px", fontSize: 13, fontWeight: 600,
+                fontFamily: "var(--font)",
+                background: "var(--accent-dim)", color: "var(--accent)",
+                border: "1px solid rgba(0,196,245,0.18)",
+                borderRadius: "var(--radius-sm)", cursor: "pointer",
+              }}
+            >
+              <FileBarChart size={13} /> Relatório
+            </button>
             <button
               onClick={refetch}
               style={{
@@ -171,6 +186,8 @@ export default function LogsPanel() {
           </table>
         </div>
       )}
+
+      {reportOpen && <ReportModal onClose={() => setReportOpen(false)} />}
     </div>
   );
 }

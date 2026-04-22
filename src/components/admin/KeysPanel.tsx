@@ -1,17 +1,39 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Lock, LockOpen, Trash2, RefreshCw, Eye, EyeOff, Clock } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/ui/PageHeader";
 import Badge from "@/components/ui/Badge";
 import EmptyState from "@/components/ui/EmptyState";
 import { useMunicipalityKeys } from "@/hooks/useMunicipalityKeys";
+import { logService } from "@/services/logs.service";
+import { useAuth } from "@/contexts/auth.context";
 
 export default function KeysPanel() {
+  const { session } = useAuth();
   const { data, loading, refetch, toggleBlock, remove } = useMunicipalityKeys();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"" | "active" | "blocked">("");
   const [revealedKeys, setRevealedKeys] = useState<Set<string>>(new Set());
+  const loggedExpiredRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (loading || !session) return;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    data.forEach(k => {
+      if (!k.key_date || loggedExpiredRef.current.has(k.id)) return;
+      const created = new Date(k.key_date + "T00:00:00");
+      const expiry = new Date(created.getTime() + 30 * 86_400_000);
+      if (expiry < today) {
+        loggedExpiredRef.current.add(k.id);
+        logService.add(
+          "key_expired",
+          session.user.email,
+          `Chave expirada: ${k.municipality?.name} / ${k.key_type?.name} (venceu em ${expiry.toLocaleDateString("pt-BR")})`
+        ).catch(() => {});
+      }
+    });
+  }, [data, loading, session]);
 
   const toggleKey = (id: string) => setRevealedKeys(prev => {
     const next = new Set(prev);
@@ -24,13 +46,26 @@ export default function KeysPanel() {
     if (!confirm(`Deseja ${action} a chave "${label}"?`)) return;
     try {
       await toggleBlock(id, !current);
+      await logService.add(
+        current ? "key_unblocked" : "key_blocked",
+        session?.user.email ?? "admin",
+        current ? `Chave desbloqueada: ${label}` : `Chave bloqueada: ${label}`
+      ).catch(() => {});
       toast.success(current ? "Chave desbloqueada" : "Chave bloqueada para funcionários");
     } catch { toast.error("Erro ao alterar bloqueio"); }
   };
 
   const handleDelete = async (id: string, label: string) => {
     if (!confirm(`Remover permanentemente a chave "${label}"?`)) return;
-    try { await remove(id); toast.success("Chave removida"); }
+    try {
+      await remove(id);
+      await logService.add(
+        "key_deleted",
+        session?.user.email ?? "admin",
+        `Chave excluída: ${label}`
+      ).catch(() => {});
+      toast.success("Chave removida");
+    }
     catch { toast.error("Erro ao remover"); }
   };
 

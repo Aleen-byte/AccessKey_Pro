@@ -12,6 +12,8 @@ import { useKeyTypes } from "@/hooks/useKeyTypes";
 import { municipalityService } from "@/services/municipalities.service";
 import { municipalityKeyService } from "@/services/municipalityKeys.service";
 import { employeeMunicipalityService } from "@/services/employeeMunicipalities.service";
+import { logService } from "@/services/logs.service";
+import { useAuth } from "@/contexts/auth.context";
 import { formatCPF, formatPhone } from "@/lib/utils";
 import type { Employee, EmployeeFormData, Municipality, EmployeeMunicipality, MunicipalityKey } from "@/types";
 
@@ -19,6 +21,7 @@ const EMPTY_FORM: EmployeeFormData = { name:"", email:"", cpf:"", phone:"", role
 
 // ── MANAGE MUNICIPALITIES MODAL ───────────────────────────────────────────────
 function ManageMunicipalitiesModal({ employee, onClose }: { employee: Employee; onClose: () => void }) {
+  const { session } = useAuth();
   const { data: keyTypes } = useKeyTypes();
   const [municipalities, setMunicipalities] = useState<Municipality[]>([]);
   const [links, setLinks] = useState<EmployeeMunicipality[]>([]);
@@ -59,6 +62,13 @@ function ManageMunicipalitiesModal({ employee, onClose }: { employee: Employee; 
         municipality_id: form.municipality_id,
         allowed_key_type_id: form.allowed_key_type_id || null,
       });
+      const muniName = municipalities.find(m => m.id === form.municipality_id)?.name ?? form.municipality_id;
+      const keyTypeName = keyTypes.find(kt => kt.id === form.allowed_key_type_id)?.name;
+      await logService.add(
+        "employee_municipality_assigned",
+        session?.user.email ?? "admin",
+        `Município "${muniName}" atribuído ao funcionário "${employee.name}"${keyTypeName ? ` com chave tipo "${keyTypeName}"` : ""}`
+      ).catch(() => {});
       await loadLinks();
       setForm({ municipality_id:"", allowed_key_type_id:"" });
       toast.success("Município associado");
@@ -82,6 +92,11 @@ function ManageMunicipalitiesModal({ employee, onClose }: { employee: Employee; 
     if (!confirm(`Remover "${link.municipality?.name}" deste funcionário?`)) return;
     try {
       await employeeMunicipalityService.delete(link.id);
+      await logService.add(
+        "employee_municipality_removed",
+        session?.user.email ?? "admin",
+        `Município "${link.municipality?.name}" removido do funcionário "${employee.name}"`
+      ).catch(() => {});
       await loadLinks();
       toast.success("Município removido");
     } catch { toast.error("Erro ao remover"); }
@@ -185,6 +200,7 @@ function ManageMunicipalitiesModal({ employee, onClose }: { employee: Employee; 
 
 // ── MAIN PANEL ────────────────────────────────────────────────────────────────
 export default function EmployeesPanel() {
+  const { session } = useAuth();
   const { data, loading, create, update, remove } = useEmployees();
   const [search, setSearch] = useState("");
   const [revealedCpfs, setRevealedCpfs] = useState<Set<string>>(new Set());
@@ -210,8 +226,18 @@ export default function EmployeesPanel() {
     if (!form.name || !form.email || !form.cpf) return setFormErr("Nome, email e CPF são obrigatórios");
     setSaving(true); setFormErr("");
     try {
-      if (editModal === "add") { await create(form); toast.success("Funcionário cadastrado!"); }
-      else if (editModal && "edit" in editModal) { await update(editModal.edit.id, form); toast.success("Atualizado!"); }
+      if (editModal === "add") {
+        await create(form);
+        await logService.add(
+          "employee_created",
+          session?.user.email ?? "admin",
+          `Funcionário "${form.name}" (${form.email}) criado`
+        ).catch(() => {});
+        toast.success("Funcionário cadastrado!");
+      } else if (editModal && "edit" in editModal) {
+        await update(editModal.edit.id, form);
+        toast.success("Atualizado!");
+      }
       setEditModal(null);
     } catch (e) { setFormErr(e instanceof Error ? e.message : "Erro"); }
     finally { setSaving(false); }
@@ -219,7 +245,15 @@ export default function EmployeesPanel() {
 
   const handleDelete = async (id: string, name: string) => {
     if (!confirm(`Remover "${name}"?`)) return;
-    try { await remove(id); toast.success("Funcionário removido"); }
+    try {
+      await remove(id);
+      await logService.add(
+        "employee_deleted",
+        session?.user.email ?? "admin",
+        `Funcionário "${name}" excluído`
+      ).catch(() => {});
+      toast.success("Funcionário removido");
+    }
     catch { toast.error("Erro ao remover"); }
   };
 

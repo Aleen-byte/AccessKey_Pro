@@ -10,6 +10,8 @@ import Alert from "@/components/ui/Alert";
 import { useMunicipalities } from "@/hooks/useMunicipalities";
 import { useKeyTypes } from "@/hooks/useKeyTypes";
 import { useMunicipalityKeys } from "@/hooks/useMunicipalityKeys";
+import { logService } from "@/services/logs.service";
+import { useAuth } from "@/contexts/auth.context";
 import type { Municipality, MunicipalityFormData, KeyTypeFormData, MunicipalityKey } from "@/types";
 
 // ── KEY TYPES MANAGER MODAL ──────────────────────────────────────────────────
@@ -108,6 +110,7 @@ function KeyTypesModal({ onClose }: { onClose: () => void }) {
 
 // ── MANAGE KEYS MODAL (per municipality) ─────────────────────────────────────
 function ManageKeysModal({ municipality, onClose }: { municipality: Municipality; onClose: () => void }) {
+  const { session } = useAuth();
   const { data: keyTypes } = useKeyTypes();
   const { data: keys, loading, create, remove } = useMunicipalityKeys(municipality.id);
   const [form, setForm] = useState({ key_type_id: "", key_value: "", key_date: "" });
@@ -129,6 +132,12 @@ function ManageKeysModal({ municipality, onClose }: { municipality: Municipality
         key_value: form.key_value,
         key_date: form.key_date || null,
       });
+      const keyTypeName = keyTypes.find(kt => kt.id === form.key_type_id)?.name ?? form.key_type_id;
+      await logService.add(
+        "key_created",
+        session?.user.email ?? "admin",
+        `Chave tipo "${keyTypeName}" criada para ${municipality.name} - ${municipality.state}`
+      ).catch(() => {});
       setForm({ key_type_id: "", key_value: "", key_date: "" });
       toast.success("Chave adicionada");
     } catch (e) { setErr(e instanceof Error ? e.message : "Erro ao salvar"); }
@@ -137,7 +146,15 @@ function ManageKeysModal({ municipality, onClose }: { municipality: Municipality
 
   const handleDelete = async (k: MunicipalityKey) => {
     if (!confirm(`Remover chave do tipo "${k.key_type?.name}"?`)) return;
-    try { await remove(k.id); toast.success("Chave removida"); }
+    try {
+      await remove(k.id);
+      await logService.add(
+        "key_deleted",
+        session?.user.email ?? "admin",
+        `Chave tipo "${k.key_type?.name}" removida de ${municipality.name} - ${municipality.state}`
+      ).catch(() => {});
+      toast.success("Chave removida");
+    }
     catch { toast.error("Erro ao remover"); }
   };
 
@@ -219,6 +236,7 @@ function ManageKeysModal({ municipality, onClose }: { municipality: Municipality
 const EMPTY_FORM: MunicipalityFormData = { name: "", state: "", cnpj: "" };
 
 export default function MunicipalitiesPanel() {
+  const { session } = useAuth();
   const { data, loading, create, update, remove, refetch } = useMunicipalities();
   const [search, setSearch] = useState("");
   const [editModal, setEditModal] = useState<"add" | { edit: Municipality } | null>(null);
@@ -238,8 +256,18 @@ export default function MunicipalitiesPanel() {
     if (form.state.length !== 2) return setFormErr("Estado deve ter 2 letras");
     setSaving(true); setFormErr("");
     try {
-      if (editModal === "add") { await create(form); toast.success("Município criado!"); }
-      else if (editModal && "edit" in editModal) { await update(editModal.edit.id, form); toast.success("Atualizado!"); }
+      if (editModal === "add") {
+        await create(form);
+        await logService.add(
+          "municipality_created",
+          session?.user.email ?? "admin",
+          `Município "${form.name} - ${form.state}" criado`
+        ).catch(() => {});
+        toast.success("Município criado!");
+      } else if (editModal && "edit" in editModal) {
+        await update(editModal.edit.id, form);
+        toast.success("Atualizado!");
+      }
       setEditModal(null);
     } catch (e) { setFormErr(e instanceof Error ? e.message : "Erro"); }
     finally { setSaving(false); }
@@ -247,7 +275,15 @@ export default function MunicipalitiesPanel() {
 
   const handleDelete = async (id: string, name: string) => {
     if (!confirm(`Remover "${name}"?`)) return;
-    try { await remove(id); toast.success("Município removido"); }
+    try {
+      await remove(id);
+      await logService.add(
+        "municipality_deleted",
+        session?.user.email ?? "admin",
+        `Município "${name}" excluído`
+      ).catch(() => {});
+      toast.success("Município removido");
+    }
     catch (e) { toast.error(e instanceof Error ? e.message : "Erro"); }
   };
 

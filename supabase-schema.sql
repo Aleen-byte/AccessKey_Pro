@@ -72,7 +72,13 @@ CREATE INDEX idx_emp_muni_municipality ON employee_municipalities(municipality_i
 -- ─── LOGS ────────────────────────────────────────────────────────────────────
 CREATE TABLE logs (
   id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  type        TEXT NOT NULL CHECK (type IN ('login','logout','signup','key_access','failed_login','data_change')),
+  type        TEXT NOT NULL CHECK (type IN (
+    'login','logout','signup','key_access','failed_login','data_change',
+    'municipality_created','municipality_deleted',
+    'key_created','key_deleted','key_blocked','key_unblocked','key_expired',
+    'employee_created','employee_deleted',
+    'employee_municipality_assigned','employee_municipality_removed'
+  )),
   user_email  TEXT NOT NULL,
   description TEXT NOT NULL,
   created_at  TIMESTAMPTZ DEFAULT NOW()
@@ -208,6 +214,20 @@ ALTER TABLE employees ALTER COLUMN auth_user_id DROP NOT NULL;
 -- 4. Criar novas tabelas (rodar os CREATE TABLE acima)
 
 -- 5. Atualizar políticas (rodar os CREATE POLICY acima)
+*/
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- MIGRATION — expandir tipos de log (rode no Supabase SQL editor):
+-- ═══════════════════════════════════════════════════════════════════════════
+/*
+ALTER TABLE logs DROP CONSTRAINT IF EXISTS logs_type_check;
+ALTER TABLE logs ADD CONSTRAINT logs_type_check CHECK (type IN (
+  'login','logout','signup','key_access','failed_login','data_change',
+  'municipality_created','municipality_deleted',
+  'key_created','key_deleted','key_blocked','key_unblocked','key_expired',
+  'employee_created','employee_deleted',
+  'employee_municipality_assigned','employee_municipality_removed'
+));
 */
 
 -- ═══════════════════════════════════════════════════════════════════════════

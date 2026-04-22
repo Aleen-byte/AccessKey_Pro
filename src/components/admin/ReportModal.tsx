@@ -190,6 +190,7 @@ export default function ReportModal({ onClose }: { onClose: () => void }) {
       title="Relatório de Atividades"
       onClose={onClose}
       maxWidth={700}
+      scrollable
       footer={
         stats ? (
           <button onClick={handleExport} style={{
@@ -322,8 +323,7 @@ export default function ReportModal({ onClose }: { onClose: () => void }) {
           {logs && logs.length > 0 && (
             <>
               {sectionTitle(`Últimos ${Math.min(logs.length, 50)} eventos`)}
-              <div style={{ border: "1px solid var(--border)", borderRadius: "var(--radius-sm)",
-                overflow: "hidden", maxHeight: 300, overflowY: "auto" }}>
+              <div style={{ border: "1px solid var(--border)", borderRadius: "var(--radius-sm)", overflow: "hidden" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse" }}>
                   <thead>
                     <tr style={{ borderBottom: "1px solid var(--border)" }}>

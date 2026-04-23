@@ -14,12 +14,14 @@ const styles: Record<BadgeVariant, { bg: string; color: string; border: string }
 interface BadgeProps {
   variant?: BadgeVariant;
   children: ReactNode;
+  className?: string;
 }
 
-export default function Badge({ variant = "blue", children }: BadgeProps) {
+export default function Badge({ variant = "blue", children, className }: BadgeProps) {
   const s = styles[variant];
   return (
     <span
+      className={className}
       style={{
         display: "inline-flex",
         alignItems: "center",

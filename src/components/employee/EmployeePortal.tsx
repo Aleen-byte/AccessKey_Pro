@@ -8,6 +8,7 @@ import Badge from "@/components/ui/Badge";
 import CopyButton from "@/components/ui/CopyButton";
 import SettingsModal from "./SettingsModal";
 import { useAuth } from "@/hooks/useAuth";
+import { useInactivityLogout } from "@/hooks/useInactivityLogout";
 import { logService } from "@/services/logs.service";
 import { employeeMunicipalityService } from "@/services/employeeMunicipalities.service";
 import type { EmployeeMunicipality } from "@/types";
@@ -92,6 +93,7 @@ export default function EmployeePortal() {
   const [showSettings, setShowSettings] = useState(false);
 
   const initials = employee?.name?.split(" ").map(n => n[0]).join("").slice(0, 2).toUpperCase() ?? "FN";
+  useInactivityLogout();
 
   useEffect(() => {
     if (!employee?.id) return;
@@ -120,23 +122,13 @@ export default function EmployeePortal() {
       {/* Top bar */}
       <div className="emp-topbar">
         <Logo size="sm" />
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <Badge variant="blue">Funcionário</Badge>
-          <button onClick={() => setShowSettings(true)} style={{
-            display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 13px",
-            fontSize: 13, fontWeight: 600, fontFamily: "var(--font)",
-            background: "var(--accent-dim)", color: "var(--accent)",
-            border: "1px solid rgba(0,196,245,0.18)", borderRadius: "var(--radius-sm)", cursor: "pointer",
-          }}>
-            <Settings size={13} /> Configurações
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <Badge variant="blue" className="emp-badge">Funcionário</Badge>
+          <button onClick={() => setShowSettings(true)} className="emp-topbar-btn emp-topbar-btn--settings">
+            <Settings size={13} /> <span className="btn-label">Configurações</span>
           </button>
-          <button onClick={handleSignOut} style={{
-            display: "inline-flex", alignItems: "center", gap: 6, padding: "6px 13px",
-            fontSize: 13, fontWeight: 600, fontFamily: "var(--font)",
-            background: "var(--danger-dim)", color: "var(--danger)",
-            border: "1px solid rgba(240,76,106,0.2)", borderRadius: "var(--radius-sm)", cursor: "pointer",
-          }}>
-            <LogOut size={13} /> Sair
+          <button onClick={handleSignOut} className="emp-topbar-btn emp-topbar-btn--logout">
+            <LogOut size={13} /> <span className="btn-label">Sair</span>
           </button>
         </div>
       </div>
@@ -166,7 +158,7 @@ export default function EmployeePortal() {
               fontWeight: 700, fontSize: 14, color: "white",
             }}>{initials}</div>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16 }}>
+          <div className="profile-grid">
             {[
               { label: "Nome", value: employee?.name },
               { label: "Email", value: employee?.email },

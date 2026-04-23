@@ -1,14 +1,15 @@
 "use client";
 
-import { type ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  LayoutDashboard, MapPin, Users, Key, ScrollText, LogOut, Settings,
+  LayoutDashboard, MapPin, Users, Key, ScrollText, LogOut, Settings, Menu, X,
 } from "lucide-react";
 import Logo from "@/components/ui/Logo";
 import Badge from "@/components/ui/Badge";
 import { useAuth } from "@/hooks/useAuth";
+import { useInactivityLogout } from "@/hooks/useInactivityLogout";
 import { toast } from "sonner";
 
 const NAV = [
@@ -36,6 +37,8 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { employee, signOut } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
+  useInactivityLogout();
 
   const initials = employee?.name
     ?.split(" ")
@@ -50,12 +53,22 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     router.push("/login");
   };
 
+  const closeSidebar = () => setMenuOpen(false);
+
   const pageTitle = PAGE_TITLES[pathname] ?? "Dashboard";
 
   return (
     <div className="admin-shell">
+      {/* ── SIDEBAR OVERLAY (mobile) ── */}
+      {menuOpen && (
+        <div
+          className="sidebar-overlay"
+          onClick={closeSidebar}
+        />
+      )}
+
       {/* ── SIDEBAR ── */}
-      <aside className="sidebar">
+      <aside className={`sidebar${menuOpen ? " sidebar--open" : ""}`}>
         <div
           style={{
             padding: "18px 16px 14px",
@@ -86,6 +99,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
               <Link
                 key={href}
                 href={href}
+                onClick={closeSidebar}
                 style={{
                   display: "flex",
                   alignItems: "center",
@@ -117,6 +131,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
               <Link
                 key={href}
                 href={href}
+                onClick={closeSidebar}
                 style={{
                   display: "flex", alignItems: "center", gap: 10,
                   padding: "9px 10px", borderRadius: "var(--radius-sm)",
@@ -214,12 +229,21 @@ export default function AdminShell({ children }: { children: ReactNode }) {
       <main className="admin-main">
         {/* Top bar */}
         <div className="topbar">
-          <h1 style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.3px" }}>
-            {pageTitle}
-          </h1>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <button
+              className="menu-btn"
+              onClick={() => setMenuOpen(o => !o)}
+              aria-label="Menu"
+            >
+              {menuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+            <h1 style={{ fontSize: 15, fontWeight: 700, letterSpacing: "-0.3px" }}>
+              {pageTitle}
+            </h1>
+          </div>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <Badge variant="gold">Admin</Badge>
-            <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+            <span className="topbar-email" style={{ fontSize: 12, color: "var(--text-muted)" }}>
               {employee?.email}
             </span>
           </div>

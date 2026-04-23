@@ -329,13 +329,96 @@ tr:hover td { background: var(--surface-2); }
 .text-success { color: var(--success); }
 .mono { font-family: var(--mono); }
 
+/* ─── MOBILE NAV ─── */
+.menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  background: rgba(0, 10, 30, 0.6);
+  backdrop-filter: blur(2px);
+}
+
+/* ─── EMPLOYEE PORTAL TOPBAR ─── */
+.emp-topbar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: var(--font);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.emp-topbar-btn--settings {
+  background: var(--accent-dim);
+  color: var(--accent);
+  border: 1px solid rgba(0, 196, 245, 0.18);
+}
+
+.emp-topbar-btn--logout {
+  background: var(--danger-dim);
+  color: var(--danger);
+  border: 1px solid rgba(240, 76, 106, 0.2);
+}
+
+/* ─── PROFILE GRID ─── */
+.profile-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+/* ─── RESPONSIVE ─── */
 @media (max-width: 860px) {
-  .sidebar { display: none; }
+  .menu-btn { display: flex; }
+  .sidebar-overlay { display: block; }
+
+  .sidebar {
+    position: fixed;
+    left: calc(-1 * var(--sidebar-w) - 10px);
+    top: 0;
+    height: 100vh;
+    z-index: 200;
+    transition: left 0.25s ease;
+  }
+
+  .sidebar--open {
+    left: 0;
+    box-shadow: 4px 0 30px rgba(0, 0, 0, 0.5);
+  }
+
   .page-content { padding: 16px; }
   .topbar { padding: 0 16px; }
+  .topbar-email { display: none; }
 }
 
 @media (max-width: 580px) {
   .auth-card { padding: 24px 18px; }
   .field-row { grid-template-columns: 1fr; }
+  .profile-grid { grid-template-columns: 1fr; }
+
+  .emp-topbar { padding: 0 12px; }
+  .emp-badge { display: none; }
+
+  .emp-topbar-btn {
+    padding: 7px 10px;
+  }
+
+  .emp-topbar-btn .btn-label { display: none; }
 }

@@ -28,6 +28,13 @@ export function useMunicipalityKeys(municipalityId?: string) {
     return r.data!;
   }, [fetch]);
 
+  const update = useCallback(async (id: string, form: Partial<MunicipalityKeyFormData>) => {
+    const r = await municipalityKeyService.update(id, form);
+    if (r.error) throw new Error(r.error);
+    await fetch();
+    return r.data!;
+  }, [fetch]);
+
   const toggleBlock = useCallback(async (id: string, blocked: boolean) => {
     const r = await municipalityKeyService.toggleBlock(id, blocked);
     if (r.error) throw new Error(r.error);
@@ -40,5 +47,5 @@ export function useMunicipalityKeys(municipalityId?: string) {
     await fetch();
   }, [fetch]);
 
-  return { data, loading, refetch: fetch, create, toggleBlock, remove };
+  return { data, loading, refetch: fetch, create, update, toggleBlock, remove };
 }

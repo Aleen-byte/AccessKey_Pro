@@ -85,7 +85,8 @@ export type LogType =
   | "employee_deleted"
   | "employee_municipality_assigned"
   | "employee_municipality_removed"
-  | "key_expired";
+  | "key_expired"
+  | "key_updated";
 
 export interface AuthUser {
   id: string;

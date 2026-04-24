@@ -218,7 +218,7 @@ export default function EmployeesPanel() {
   });
   const openAdd = () => { setForm(EMPTY_FORM); setFormErr(""); setEditModal("add"); };
   const openEdit = (emp: Employee) => {
-    setForm({ name:emp.name,email:emp.email,cpf:emp.cpf,phone:emp.phone,role:emp.role });
+    setForm({ name:emp.name,email:emp.email,cpf:emp.cpf,phone:emp.phone ?? "",role:emp.role });
     setFormErr(""); setEditModal({ edit:emp });
   };
 

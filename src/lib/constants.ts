@@ -42,4 +42,5 @@ export const LOG_TYPES = {
   employee_municipality_assigned: { label: "Município Atribuído", variant: "blue" },
   employee_municipality_removed: { label: "Município Removido", variant: "gray" },
   key_expired: { label: "Chave Expirada", variant: "red" },
+  key_updated: { label: "Chave Atualizada", variant: "purple" },
 } as const;

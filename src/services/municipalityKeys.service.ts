@@ -45,6 +45,7 @@ export const municipalityKeyService = {
     const payload: Record<string, unknown> = {};
     if (form.key_type_id) payload.key_type_id = form.key_type_id;
     if (form.key_value) payload.key_value = form.key_value.trim();
+    if (form.key_date !== undefined) payload.key_date = form.key_date ?? null;
     const { data, error } = await supabase
       .from("municipality_keys")
       .update(payload).eq("id", id)

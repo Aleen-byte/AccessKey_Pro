@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Lock, LockOpen, Trash2, RefreshCw, Eye, EyeOff, Clock } from "lucide-react";
+import { Lock, LockOpen, Trash2, RefreshCw, Eye, EyeOff, Clock, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/ui/PageHeader";
 import Badge from "@/components/ui/Badge";
@@ -8,13 +8,19 @@ import EmptyState from "@/components/ui/EmptyState";
 import { useMunicipalityKeys } from "@/hooks/useMunicipalityKeys";
 import { logService } from "@/services/logs.service";
 import { useAuth } from "@/contexts/auth.context";
+import type { MunicipalityKey } from "@/types";
 
 export default function KeysPanel() {
   const { session } = useAuth();
-  const { data, loading, refetch, toggleBlock, remove } = useMunicipalityKeys();
+  const { data, loading, refetch, update, toggleBlock, remove } = useMunicipalityKeys();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"" | "active" | "blocked">("");
   const [revealedKeys, setRevealedKeys] = useState<Set<string>>(new Set());
+  const [editingKey, setEditingKey] = useState<MunicipalityKey | null>(null);
+  const [editMode, setEditMode] = useState<"edit" | "new">("edit");
+  const [editValue, setEditValue] = useState("");
+  const [editDate, setEditDate] = useState("");
+  const [editSaving, setEditSaving] = useState(false);
 
   useEffect(() => {
     if (loading || !session) return;
@@ -63,8 +69,44 @@ export default function KeysPanel() {
         `Chave excluída: ${label}`
       ).catch(() => {});
       toast.success("Chave removida");
+    } catch { toast.error("Erro ao remover"); }
+  };
+
+  const openEdit = (k: MunicipalityKey, mode: "edit" | "new") => {
+    setEditingKey(k);
+    setEditMode(mode);
+    setEditValue(mode === "edit" ? k.key_value : "");
+    setEditDate(k.key_date ?? "");
+  };
+
+  const handleEditSave = async () => {
+    if (!editingKey) return;
+    if (!editValue.trim()) { toast.error("Informe o valor da chave"); return; }
+    setEditSaving(true);
+    const label = `${editingKey.municipality?.name} / ${editingKey.key_type?.name}`;
+    try {
+      await update(editingKey.id, { key_value: editValue.trim(), key_date: editDate || null });
+      if (editMode === "edit") {
+        await logService.add(
+          "key_updated",
+          session?.user.email ?? "admin",
+          `Chave editada: ${label}`
+        ).catch(() => {});
+        toast.success("Chave atualizada com sucesso");
+      } else {
+        await logService.add(
+          "key_updated",
+          session?.user.email ?? "admin",
+          `Chave substituída: ${label} (nova chave adicionada no lugar da anterior)`
+        ).catch(() => {});
+        toast.success("Nova chave salva com sucesso");
+      }
+      setEditingKey(null);
+    } catch {
+      toast.error("Erro ao salvar alterações");
+    } finally {
+      setEditSaving(false);
     }
-    catch { toast.error("Erro ao remover"); }
   };
 
   const filtered = data
@@ -93,11 +135,9 @@ export default function KeysPanel() {
         title="Chaves de Acesso"
         subtitle="Gerencie e bloqueie/desbloqueie chaves por município. Para adicionar chaves, vá em Municípios."
         action={
-          <button onClick={refetch} style={{
-            display:"flex",alignItems:"center",gap:7,padding:"7px 14px",fontSize:13,fontWeight:600,
-            fontFamily:"var(--font)",background:"transparent",color:"var(--text-muted)",
-            border:"1px solid var(--border)",borderRadius:"var(--radius-sm)",cursor:"pointer",
-          }}><RefreshCw size={13}/> Atualizar</button>
+          <button onClick={refetch} className="btn-refresh">
+            <RefreshCw size={13}/> Atualizar
+          </button>
         }
       />
 
@@ -170,10 +210,7 @@ export default function KeysPanel() {
                         <span style={{ fontFamily:"var(--mono)",fontSize:12,color:"var(--accent)",letterSpacing:"0.5px" }}>
                           {revealedKeys.has(k.id) ? k.key_value : "•".repeat(Math.min(k.key_value?.length ?? 16, 24))}
                         </span>
-                        <button onClick={() => toggleKey(k.id)} style={{
-                          display:"inline-flex",alignItems:"center",padding:"2px 4px",background:"transparent",
-                          border:"none",cursor:"pointer",color:"var(--text-muted)",
-                        }}>
+                        <button onClick={() => toggleKey(k.id)} className="btn-reveal">
                           {revealedKeys.has(k.id) ? <EyeOff size={12}/> : <Eye size={12}/>}
                         </button>
                       </div>
@@ -201,21 +238,25 @@ export default function KeysPanel() {
                     </td>
                     <td>
                       <div style={{ display:"flex", gap:6 }}>
-                        <button onClick={() => handleToggle(k.id, k.is_blocked, label)} style={{
-                          display:"inline-flex",alignItems:"center",gap:6,padding:"6px 12px",fontSize:12,
-                          fontWeight:600,fontFamily:"var(--font)",cursor:"pointer",
-                          background: k.is_blocked ? "var(--success-dim)" : "var(--gold-dim)",
-                          color: k.is_blocked ? "var(--success)" : "var(--gold)",
-                          border: `1px solid ${k.is_blocked ? "rgba(0,212,138,0.2)" : "rgba(245,166,35,0.2)"}`,
-                          borderRadius:"var(--radius-sm)",
-                        }}>
+                        <button
+                          onClick={() => openEdit(k, "edit")}
+                          title="Editar chave"
+                          className="btn-action btn-edit"
+                        >
+                          <Pencil size={13}/>
+                        </button>
+                        <button
+                          onClick={() => handleToggle(k.id, k.is_blocked, label)}
+                          className={`btn-action ${k.is_blocked ? "btn-block--unlock" : "btn-block--lock"}`}
+                        >
                           {k.is_blocked ? <><LockOpen size={12}/> Desbloquear</> : <><Lock size={12}/> Bloquear</>}
                         </button>
-                        <button onClick={() => handleDelete(k.id, label)} style={{
-                          display:"inline-flex",alignItems:"center",justifyContent:"center",
-                          padding:"6px 10px",background:"var(--danger-dim)",color:"var(--danger)",
-                          border:"1px solid rgba(240,76,106,0.2)",borderRadius:"var(--radius-sm)",cursor:"pointer",
-                        }}><Trash2 size={13}/></button>
+                        <button
+                          onClick={() => handleDelete(k.id, label)}
+                          className="btn-action btn-delete"
+                        >
+                          <Trash2 size={13}/>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -223,6 +264,81 @@ export default function KeysPanel() {
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {editingKey && (
+        <div
+          className="edit-modal-overlay"
+          onClick={(e) => { if (e.target === e.currentTarget) setEditingKey(null); }}
+        >
+          <div className="edit-modal">
+            <div>
+              <h3 style={{ margin:0, fontSize:16, fontWeight:700, color:"var(--text)", fontFamily:"var(--font)" }}>
+                Editar Chave
+              </h3>
+              <p style={{ margin:"4px 0 0", fontSize:13, color:"var(--text-muted)", fontFamily:"var(--font)" }}>
+                {editingKey.municipality?.name} / {editingKey.key_type?.name}
+              </p>
+            </div>
+
+            <div className="edit-modal-tabs">
+              {(["edit", "new"] as const).map(m => (
+                <button
+                  key={m}
+                  onClick={() => {
+                    setEditMode(m);
+                    setEditValue(m === "edit" ? editingKey.key_value : "");
+                  }}
+                  className={`edit-modal-tab${editMode === m ? " edit-modal-tab--active" : ""}`}
+                >
+                  {m === "edit" ? "Editar existente" : "Nova chave"}
+                </button>
+              ))}
+            </div>
+
+            {editMode === "new" && (
+              <p className="edit-modal-warning">
+                ⚠ A chave atual será substituída pelo novo valor informado.
+              </p>
+            )}
+
+            <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
+              <div>
+                <label className="edit-modal-label">
+                  {editMode === "edit" ? "Valor da chave" : "Nova chave"}
+                </label>
+                <input
+                  type="text"
+                  value={editValue}
+                  onChange={e => setEditValue(e.target.value)}
+                  placeholder={editMode === "edit" ? "Valor atual da chave" : "Digite a nova chave"}
+                  className="edit-modal-input"
+                  style={{ fontFamily:"var(--mono)" }}
+                />
+              </div>
+              <div>
+                <label className="edit-modal-label">
+                  Data de criação (validade 30 dias)
+                </label>
+                <input
+                  type="date"
+                  value={editDate}
+                  onChange={e => setEditDate(e.target.value)}
+                  className="edit-modal-input"
+                />
+              </div>
+            </div>
+
+            <div style={{ display:"flex", gap:8, justifyContent:"flex-end" }}>
+              <button onClick={() => setEditingKey(null)} className="btn-ghost">
+                Cancelar
+              </button>
+              <button onClick={handleEditSave} disabled={editSaving} className="btn-primary">
+                {editSaving ? "Salvando..." : editMode === "edit" ? "Salvar alterações" : "Substituir chave"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

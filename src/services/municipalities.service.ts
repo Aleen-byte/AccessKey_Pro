@@ -6,7 +6,7 @@ export const municipalityService = {
     const supabase = createClient();
     const { data, error } = await supabase
       .from("municipalities")
-      .select("*, municipality_keys(id, key_type_id, key_value, is_blocked, key_type:key_types(id,name))")
+      .select("*, municipality_keys(id, key_type_id, key_value, is_blocked, key_date, key_type:key_types(id,name))")
       .order("name");
     if (error) throw new Error(error.message);
     return data as Municipality[];
@@ -16,7 +16,7 @@ export const municipalityService = {
     const supabase = createClient();
     const { data, error } = await supabase
       .from("municipalities")
-      .select("*, municipality_keys(id, key_type_id, key_value, is_blocked, key_type:key_types(id,name))")
+      .select("*, municipality_keys(id, key_type_id, key_value, is_blocked, key_date, key_type:key_types(id,name))")
       .eq("id", id)
       .single();
     if (error) return null;

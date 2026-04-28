@@ -37,8 +37,15 @@ export default function OverviewPanel() {
     }).finally(() => setLoading(false));
   }, []);
 
-  const activeKeys = keys.filter(k => !k.is_blocked).length;
-  const blockedKeys = keys.filter(k => k.is_blocked).length;
+  const today0 = new Date(); today0.setHours(0, 0, 0, 0);
+  const isExpired = (k: MunicipalityKey) => {
+    if (!k.key_date) return false;
+    const expiry = new Date(new Date(k.key_date + "T00:00:00").getTime() + 30 * 86_400_000);
+    return expiry < today0;
+  };
+  const expiredKeys = keys.filter(isExpired).length;
+  const blockedKeys = keys.filter(k => k.is_blocked && !isExpired(k)).length;
+  const activeKeys = keys.filter(k => !k.is_blocked && !isExpired(k)).length;
 
   if (loading) {
     return (
@@ -61,7 +68,15 @@ export default function OverviewPanel() {
       >
         <StatCard icon={<MapPin size={22} />} value={municipalities.length} label="Municípios" color="blue" />
         <StatCard icon={<Users size={22} />} value={employees.length} label="Funcionários" color="gold" />
-        <StatCard icon={<Key size={22} />} value={activeKeys} label={`Chaves Ativas${blockedKeys > 0 ? ` (${blockedKeys} bloq.)` : ""}`} color="green" />
+        <StatCard
+          icon={<Key size={22} />}
+          value={activeKeys}
+          label={(() => {
+            const parts = [blockedKeys > 0 ? `${blockedKeys} bloq.` : "", expiredKeys > 0 ? `${expiredKeys} venc.` : ""].filter(Boolean);
+            return `Chaves Ativas${parts.length > 0 ? ` (${parts.join(", ")})` : ""}`;
+          })()}
+          color="green"
+        />
         <StatCard icon={<ScrollText size={22} />} value={todayCount} label="Eventos Hoje" color="red" />
       </div>
 

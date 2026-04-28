@@ -14,8 +14,9 @@ export default function KeysPanel() {
   const { session } = useAuth();
   const { data, loading, refetch, update, toggleBlock, remove } = useMunicipalityKeys();
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"" | "active" | "blocked">("");
+  const [statusFilter, setStatusFilter] = useState<"" | "active" | "blocked" | "expired">("");
   const [revealedKeys, setRevealedKeys] = useState<Set<string>>(new Set());
+  const [revealAll, setRevealAll] = useState(false);
   const [editingKey, setEditingKey] = useState<MunicipalityKey | null>(null);
   const [editMode, setEditMode] = useState<"edit" | "new">("edit");
   const [editValue, setEditValue] = useState("");
@@ -109,10 +110,19 @@ export default function KeysPanel() {
     }
   };
 
+  const today0 = new Date(); today0.setHours(0, 0, 0, 0);
+  const getIsExpired = (k: MunicipalityKey) => {
+    if (!k.key_date) return false;
+    const expiry = new Date(new Date(k.key_date + "T00:00:00").getTime() + 30 * 86_400_000);
+    return expiry < today0;
+  };
+
   const filtered = data
     .filter(k => {
-      if (statusFilter === "active" && k.is_blocked) return false;
+      const expired = getIsExpired(k);
+      if (statusFilter === "active" && (k.is_blocked || expired)) return false;
       if (statusFilter === "blocked" && !k.is_blocked) return false;
+      if (statusFilter === "expired" && !expired) return false;
       if (search) {
         const q = search.toLowerCase();
         if (
@@ -133,11 +143,16 @@ export default function KeysPanel() {
     <div>
       <PageHeader
         title="Chaves de Acesso"
-        subtitle="Gerencie e bloqueie/desbloqueie chaves por município. Para adicionar chaves, vá em Municípios."
+        subtitle={`${data.length} cadastradas\n Gerencie e bloqueie/desbloqueie chaves por município. Para adicionar chaves, vá em Municípios.`}
         action={
-          <button onClick={refetch} className="btn-refresh">
-            <RefreshCw size={13}/> Atualizar
-          </button>
+          <div style={{ display:"flex", gap:8 }}>
+            <button onClick={() => setRevealAll(v => !v)} className="btn-refresh">
+              {revealAll ? <><EyeOff size={13}/> Ocultar Todas</> : <><Eye size={13}/> Revelar Todas</>}
+            </button>
+            <button onClick={refetch} className="btn-refresh">
+              <RefreshCw size={13}/> Atualizar
+            </button>
+          </div>
         }
       />
 
@@ -164,6 +179,7 @@ export default function KeysPanel() {
           <option value="">Todos os status</option>
           <option value="active">✓ Ativas</option>
           <option value="blocked">🔒 Bloqueadas</option>
+          <option value="expired">⏰ Vencidas</option>
         </select>
       </div>
 
@@ -193,6 +209,7 @@ export default function KeysPanel() {
                   const expiry = new Date(created.getTime() + 30 * 86_400_000);
                   return Math.floor((expiry.getTime() - today.getTime()) / 86_400_000);
                 })() : null;
+                const isExpired = daysUntilExpiry !== null && daysUntilExpiry < 0;
                 const dateColor = daysUntilExpiry === null
                   ? "var(--text-muted)"
                   : daysUntilExpiry < 0
@@ -208,10 +225,10 @@ export default function KeysPanel() {
                     <td>
                       <div style={{ display:"flex",alignItems:"center",gap:6 }}>
                         <span style={{ fontFamily:"var(--mono)",fontSize:12,color:"var(--accent)",letterSpacing:"0.5px" }}>
-                          {revealedKeys.has(k.id) ? k.key_value : "•".repeat(Math.min(k.key_value?.length ?? 16, 24))}
+                          {(revealAll || revealedKeys.has(k.id)) ? k.key_value : "•".repeat(Math.min(k.key_value?.length ?? 16, 24))}
                         </span>
                         <button onClick={() => toggleKey(k.id)} className="btn-reveal">
-                          {revealedKeys.has(k.id) ? <EyeOff size={12}/> : <Eye size={12}/>}
+                          {(revealAll || revealedKeys.has(k.id)) ? <EyeOff size={12}/> : <Eye size={12}/>}
                         </button>
                       </div>
                     </td>
@@ -231,9 +248,11 @@ export default function KeysPanel() {
                       )}
                     </td>
                     <td>
-                      {k.is_blocked
-                        ? <Badge variant="red">🔒 Bloqueada</Badge>
-                        : <Badge variant="green">✓ Ativa</Badge>
+                      {isExpired
+                        ? <Badge variant="gold">⏰ Vencida</Badge>
+                        : k.is_blocked
+                          ? <Badge variant="red">🔒 Bloqueada</Badge>
+                          : <Badge variant="green">✓ Ativa</Badge>
                       }
                     </td>
                     <td>
@@ -246,8 +265,10 @@ export default function KeysPanel() {
                           <Pencil size={13}/>
                         </button>
                         <button
-                          onClick={() => handleToggle(k.id, k.is_blocked, label)}
-                          className={`btn-action ${k.is_blocked ? "btn-block--unlock" : "btn-block--lock"}`}
+                          onClick={() => !isExpired && handleToggle(k.id, k.is_blocked, label)}
+                          disabled={isExpired}
+                          title={isExpired ? "Chave vencida — não pode ser bloqueada/desbloqueada" : undefined}
+                          className={`btn-action ${isExpired ? "btn-block--expired" : k.is_blocked ? "btn-block--unlock" : "btn-block--lock"}`}
                         >
                           {k.is_blocked ? <><LockOpen size={12}/> Desbloquear</> : <><Lock size={12}/> Bloquear</>}
                         </button>

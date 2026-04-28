@@ -435,6 +435,17 @@ tr:hover td { background: var(--surface-2); }
   border-color: rgba(0, 212, 138, 0.4);
 }
 
+.btn-block--expired {
+  padding: 6px 12px;
+  font-size: 12px;
+  gap: 6px;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 .btn-delete {
   padding: 6px 10px;
   background: var(--danger-dim);

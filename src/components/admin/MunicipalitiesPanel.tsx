@@ -204,28 +204,43 @@ function ManageKeysModal({ municipality, onClose }: { municipality: Municipality
             <div style={{ padding:24, textAlign:"center", color:"var(--text-muted)", fontSize:13 }}>
               Nenhuma chave cadastrada para este município.
             </div>
-          ) : keys.map((k, i) => (
+          ) : keys.map((k, i) => {
+            const now0 = new Date(); now0.setHours(0, 0, 0, 0);
+            const expired = k.key_date
+              ? new Date(new Date(k.key_date + "T00:00:00").getTime() + 30 * 86_400_000) < now0
+              : false;
+            return (
             <div key={k.id} style={{
               display:"flex", alignItems:"center", gap:10, padding:"11px 14px",
               borderTop: i > 0 ? "1px solid var(--border)" : undefined,
             }}>
-              <Badge variant="blue">{k.key_type?.name ?? "—"}</Badge>
-              <span style={{ fontFamily:"var(--mono)", fontSize:12, color:"var(--accent)", flex:1, letterSpacing:"0.5px" }}>
-                {k.key_value}
-              </span>
-              {k.key_date && (
-                <span style={{ fontSize:11, color:"var(--text-muted)" }}>
-                  {new Date(k.key_date + "T00:00:00").toLocaleDateString("pt-BR")}
+              {/* left: badges + value */}
+              <div style={{ display:"flex", alignItems:"center", gap:6, flex:1, minWidth:0 }}>
+                <Badge variant={expired ? "gold" : k.is_blocked ? "red" : "blue"}>
+                  {expired ? "⏰ " : k.is_blocked ? "🔒 " : ""}{k.key_type?.name ?? "—"}
+                </Badge>
+                <span style={{
+                  fontFamily:"var(--mono)", fontSize:12, color:"var(--accent)", letterSpacing:"0.5px",
+                  overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap",
+                }}>
+                  {k.key_value}
                 </span>
-              )}
-              {k.is_blocked && <Badge variant="red">Bloqueada</Badge>}
-              <button onClick={() => handleDelete(k)} style={{
-                padding:"5px 10px", background:"var(--danger-dim)", color:"var(--danger)",
-                border:"1px solid rgba(240,76,106,0.2)", borderRadius:"var(--radius-sm)",
-                cursor:"pointer", fontSize:12, fontFamily:"var(--font)",
-              }}><Trash2 size={11} /></button>
+              </div>
+              {/* right: date + delete */}
+              <div style={{ display:"flex", alignItems:"center", gap:8, flexShrink:0 }}>
+                {k.key_date && (
+                  <span style={{ fontSize:11, color:"var(--text-muted)", whiteSpace:"nowrap" }}>
+                    {new Date(k.key_date + "T00:00:00").toLocaleDateString("pt-BR")}
+                  </span>
+                )}
+                <button onClick={() => handleDelete(k)} style={{
+                  padding:"5px 10px", background:"var(--danger-dim)", color:"var(--danger)",
+                  border:"1px solid rgba(240,76,106,0.2)", borderRadius:"var(--radius-sm)",
+                  cursor:"pointer", fontSize:12, fontFamily:"var(--font)", flexShrink:0,
+                }}><Trash2 size={11} /></button>
+              </div>
             </div>
-          ))}
+          );})}
         </div>
       )}
     </Modal>
@@ -339,6 +354,12 @@ export default function MunicipalitiesPanel() {
               {filtered.length === 0 && <EmptyState icon="🏙️" message="Nenhum município" />}
               {filtered.map(m => {
                 const keys = m.municipality_keys ?? [];
+                const now0 = new Date(); now0.setHours(0, 0, 0, 0);
+                const keyIsExpired = (k: MunicipalityKey) => {
+                  if (!k.key_date) return false;
+                  const expiry = new Date(new Date(k.key_date + "T00:00:00").getTime() + 30 * 86_400_000);
+                  return expiry < now0;
+                };
                 return (
                   <tr key={m.id}>
                     <td style={{ fontWeight:600 }}>{m.name}</td>
@@ -347,18 +368,21 @@ export default function MunicipalitiesPanel() {
                       <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
                         {keys.length === 0
                           ? <span style={{ fontSize:12, color:"var(--text-muted)" }}>Sem chaves</span>
-                          : keys.map(k => (
-                            <span key={k.id} style={{
-                              display:"inline-flex",alignItems:"center",gap:5,
-                              padding:"3px 9px",borderRadius:100,fontSize:11,fontWeight:600,
-                              background: k.is_blocked ? "var(--danger-dim)" : "var(--success-dim)",
-                              color: k.is_blocked ? "var(--danger)" : "var(--success)",
-                              border:`1px solid ${k.is_blocked ? "rgba(240,76,106,0.2)" : "rgba(0,212,138,0.2)"}`,
-                            }}>
-                              {k.key_type?.name ?? "?"}
-                              {k.is_blocked && " 🔒"}
-                            </span>
-                          ))
+                          : keys.map(k => {
+                            const expired = keyIsExpired(k);
+                            return (
+                              <span key={k.id} style={{
+                                display:"inline-flex",alignItems:"center",gap:5,
+                                padding:"3px 9px",borderRadius:100,fontSize:11,fontWeight:600,
+                                background: expired ? "var(--gold-dim)" : k.is_blocked ? "var(--danger-dim)" : "var(--success-dim)",
+                                color: expired ? "var(--gold)" : k.is_blocked ? "var(--danger)" : "var(--success)",
+                                border:`1px solid ${expired ? "rgba(245,166,35,0.2)" : k.is_blocked ? "rgba(240,76,106,0.2)" : "rgba(0,212,138,0.2)"}`,
+                              }}>
+                                {k.key_type?.name ?? "?"}
+                                {expired ? " ⏰" : k.is_blocked ? " 🔒" : ""}
+                              </span>
+                            );
+                          })
                         }
                       </div>
                     </td>

@@ -14,6 +14,7 @@ export default function PageHeader({ title, subtitle, action }: PageHeaderProps)
         alignItems: "center",
         justifyContent: "space-between",
         marginBottom: 20,
+        whiteSpace: "pre-line",
       }}
     >
       <div>

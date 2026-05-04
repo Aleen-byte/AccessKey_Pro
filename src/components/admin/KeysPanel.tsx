@@ -88,17 +88,23 @@ export default function KeysPanel() {
     try {
       await update(editingKey.id, { key_value: editValue.trim(), key_date: editDate || null });
       if (editMode === "edit") {
+        const changes: string[] = [];
+        if (editValue.trim() !== editingKey.key_value) changes.push("valor");
+        if ((editDate || null) !== (editingKey.key_date ?? null)) changes.push("data de criação");
+        const changeDesc = changes.length > 0
+          ? ` — ${changes.join(" e ")} alterado${changes.length > 1 ? "s" : ""}`
+          : "";
         await logService.add(
           "key_updated",
           session?.user.email ?? "admin",
-          `Chave editada: ${label}`
+          `Chave editada: ${label}${changeDesc}`
         ).catch(() => {});
         toast.success("Chave atualizada com sucesso");
       } else {
         await logService.add(
           "key_updated",
           session?.user.email ?? "admin",
-          `Chave substituída: ${label} (nova chave adicionada no lugar da anterior)`
+          `Chave substituída: ${label} — nova chave definida${editDate ? ` (criação: ${new Date(editDate + "T00:00:00").toLocaleDateString("pt-BR")})` : ""}`
         ).catch(() => {});
         toast.success("Nova chave salva com sucesso");
       }

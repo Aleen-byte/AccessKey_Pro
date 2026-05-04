@@ -75,7 +75,7 @@ CREATE TABLE logs (
   type        TEXT NOT NULL CHECK (type IN (
     'login','logout','signup','key_access','failed_login','data_change',
     'municipality_created','municipality_deleted',
-    'key_created','key_deleted','key_blocked','key_unblocked','key_expired',
+    'key_created','key_deleted','key_blocked','key_unblocked','key_expired','key_updated',
     'employee_created','employee_deleted',
     'employee_municipality_assigned','employee_municipality_removed'
   )),
@@ -224,7 +224,7 @@ ALTER TABLE logs DROP CONSTRAINT IF EXISTS logs_type_check;
 ALTER TABLE logs ADD CONSTRAINT logs_type_check CHECK (type IN (
   'login','logout','signup','key_access','failed_login','data_change',
   'municipality_created','municipality_deleted',
-  'key_created','key_deleted','key_blocked','key_unblocked','key_expired',
+  'key_created','key_deleted','key_blocked','key_unblocked','key_expired','key_updated',
   'employee_created','employee_deleted',
   'employee_municipality_assigned','employee_municipality_removed'
 ));

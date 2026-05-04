@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import Modal from "@/components/ui/Modal";
 import Badge from "@/components/ui/Badge";
 import { logService } from "@/services/logs.service";
+import { municipalityKeyService } from "@/services/municipalityKeys.service";
 import { LOG_TYPES } from "@/lib/constants";
 import type { Log } from "@/types";
 
@@ -21,6 +22,10 @@ interface ReportStats {
   keysBlocked: number;
   keysUnblocked: number;
   keysExpired: number;
+  // expiração calculada por data real (independe de logs)
+  keysExpiredInPeriod: number;   // expiraram dentro do período
+  keysExpiredBefore: number;     // já estavam expiradas antes do período
+  totalExpiredNow: number;       // total atualmente expiradas
   employeesCreated: number;
   employeesDeleted: number;
   municipalitiesAssigned: number;
@@ -30,7 +35,10 @@ interface ReportStats {
   keyAccesses: number;
 }
 
-function buildStats(logs: Log[]): ReportStats {
+function buildStats(
+  logs: Log[],
+  keyExpiry: { inPeriod: number; before: number; totalNow: number }
+): ReportStats {
   const byType: Record<string, number> = {};
   logs.forEach(l => { byType[l.type] = (byType[l.type] ?? 0) + 1; });
   const c = (t: string) => byType[t] ?? 0;
@@ -44,6 +52,9 @@ function buildStats(logs: Log[]): ReportStats {
     keysBlocked: c("key_blocked"),
     keysUnblocked: c("key_unblocked"),
     keysExpired: c("key_expired"),
+    keysExpiredInPeriod: keyExpiry.inPeriod,
+    keysExpiredBefore: keyExpiry.before,
+    totalExpiredNow: keyExpiry.totalNow,
     employeesCreated: c("employee_created"),
     employeesDeleted: c("employee_deleted"),
     municipalitiesAssigned: c("employee_municipality_assigned"),
@@ -143,9 +154,26 @@ export default function ReportModal({ onClose }: { onClose: () => void }) {
     if (from > to) return toast.error("Data inicial deve ser anterior à data final");
     setLoading(true);
     try {
-      const data = await logService.listByDateRange(from, to);
+      const [data, allKeys] = await Promise.all([
+        logService.listByDateRange(from, to),
+        municipalityKeyService.listAll(),
+      ]);
+
+      const today0 = new Date(); today0.setHours(0, 0, 0, 0);
+      const fromDate = new Date(from + "T00:00:00");
+      const toDate = new Date(to + "T00:00:00"); toDate.setHours(23, 59, 59, 999);
+
+      let inPeriod = 0, before = 0, totalNow = 0;
+      allKeys.forEach(k => {
+        if (!k.key_date) return;
+        const expiry = new Date(new Date(k.key_date + "T00:00:00").getTime() + 30 * 86_400_000);
+        if (expiry < today0) totalNow++;
+        if (expiry >= fromDate && expiry <= toDate) inPeriod++;
+        else if (expiry < fromDate) before++;
+      });
+
       setLogs(data);
-      setStats(buildStats(data));
+      setStats(buildStats(data, { inPeriod, before, totalNow }));
       setDateRange({ from, to });
     } catch {
       toast.error("Erro ao gerar relatório");
@@ -283,7 +311,15 @@ export default function ReportModal({ onClose }: { onClose: () => void }) {
             <StatCard label="Excluídas" value={stats.keysDeleted} color="var(--danger)" />
             <StatCard label="Bloqueadas" value={stats.keysBlocked} color="var(--gold)" />
             <StatCard label="Desbloqueadas" value={stats.keysUnblocked} color="var(--success)" />
-            <StatCard label="Expiradas (detectadas)" value={stats.keysExpired} color="var(--danger)" />
+          </div>
+          <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.7px",
+            color: "var(--text-muted)", margin: "14px 0 10px" }}>
+            Expiração de Chaves
+          </div>
+          <div style={grid(3)}>
+            <StatCard label="Expiraram no período" value={stats.keysExpiredInPeriod} color="var(--danger)" />
+            <StatCard label="Já expiradas antes do período" value={stats.keysExpiredBefore} color="var(--gold)" />
+            <StatCard label="Total expiradas hoje" value={stats.totalExpiredNow} color="var(--danger)" />
           </div>
 
           {sectionTitle("Funcionários")}

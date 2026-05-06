@@ -49,15 +49,18 @@ function ManageMunicipalitiesModal({ employee, onClose }: { employee: Employee; 
     });
   }, [form.municipality_id]);
 
-  const linkedIds = new Set(links.map(l => l.municipality_id));
-  const unlinkedMunicipalities = municipalities.filter(m => !linkedIds.has(m.id));
   const muniKeys = availableKeys[form.municipality_id] ?? [];
 
   const handleAdd = async () => {
     if (!form.municipality_id) return setErr("Selecione um município");
+    const duplicate = links.some(
+      l => l.municipality_id === form.municipality_id &&
+           (l.allowed_key_type_id ?? "") === (form.allowed_key_type_id ?? "")
+    );
+    if (duplicate) return setErr("Este funcionário já possui acesso a essa chave neste município");
     setSaving(true); setErr("");
     try {
-      await employeeMunicipalityService.upsert({
+      await employeeMunicipalityService.add({
         employee_id: employee.id,
         municipality_id: form.municipality_id,
         allowed_key_type_id: form.allowed_key_type_id || null,
@@ -77,12 +80,14 @@ function ManageMunicipalitiesModal({ employee, onClose }: { employee: Employee; 
   };
 
   const handleUpdateKeyType = async (link: EmployeeMunicipality, keyTypeId: string) => {
+    const duplicate = links.some(
+      l => l.id !== link.id &&
+           l.municipality_id === link.municipality_id &&
+           (l.allowed_key_type_id ?? "") === (keyTypeId ?? "")
+    );
+    if (duplicate) { toast.error("Este funcionário já possui acesso a essa chave neste município"); return; }
     try {
-      await employeeMunicipalityService.upsert({
-        employee_id: employee.id,
-        municipality_id: link.municipality_id,
-        allowed_key_type_id: keyTypeId || null,
-      });
+      await employeeMunicipalityService.updateKeyType(link.id, keyTypeId || null);
       await loadLinks();
       toast.success("Tipo de chave atualizado");
     } catch { toast.error("Erro ao atualizar"); }
@@ -112,7 +117,12 @@ function ManageMunicipalitiesModal({ employee, onClose }: { employee: Employee; 
       {err && <Alert type="error">{err}</Alert>}
 
       {/* Add link */}
-      {unlinkedMunicipalities.length > 0 ? (
+      {municipalities.length === 0 ? (
+        <div style={{ marginBottom:16, padding:"10px 14px", background:"var(--surface-2)",
+          border:"1px solid var(--border)", borderRadius:"var(--radius-sm)", fontSize:12, color:"var(--text-muted)" }}>
+          Nenhum município cadastrado.
+        </div>
+      ) : (
         <div style={{ marginBottom:16 }}>
           <p style={{ fontSize:12, fontWeight:700, textTransform:"uppercase", letterSpacing:"0.7px", color:"var(--text-muted)", marginBottom:8 }}>
             Adicionar Município
@@ -121,7 +131,7 @@ function ManageMunicipalitiesModal({ employee, onClose }: { employee: Employee; 
             <select style={{...inputStyle,flex:"0 0 170px"}} value={form.municipality_id}
               onChange={(e) => setForm(f=>({...f,municipality_id:e.target.value,allowed_key_type_id:""}))}>
               <option value="">Selecione...</option>
-              {unlinkedMunicipalities.map(m => <option key={m.id} value={m.id}>{m.name} — {m.state}</option>)}
+              {municipalities.map(m => <option key={m.id} value={m.id}>{m.name} — {m.state}</option>)}
             </select>
             <select style={{...inputStyle,flex:"0 0 170px"}} value={form.allowed_key_type_id}
               disabled={!form.municipality_id || muniKeys.length === 0}
@@ -141,11 +151,6 @@ function ManageMunicipalitiesModal({ employee, onClose }: { employee: Employee; 
               Este município não possui chaves cadastradas ainda.
             </p>
           )}
-        </div>
-      ) : (
-        <div style={{ marginBottom:16, padding:"10px 14px", background:"var(--surface-2)",
-          border:"1px solid var(--border)", borderRadius:"var(--radius-sm)", fontSize:12, color:"var(--text-muted)" }}>
-          {municipalities.length === 0 ? "Nenhum município cadastrado." : "Funcionário já está em todos os municípios."}
         </div>
       )}
 

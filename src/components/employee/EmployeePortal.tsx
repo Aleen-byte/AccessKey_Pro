@@ -13,44 +13,37 @@ import { logService } from "@/services/logs.service";
 import { employeeMunicipalityService } from "@/services/employeeMunicipalities.service";
 import type { EmployeeMunicipality } from "@/types";
 
-// ── KEY CARD PER MUNICIPALITY ─────────────────────────────────────────────────
-function KeyCard({ link, onView }: { link: EmployeeMunicipality; onView: () => void }) {
+// ── SINGLE KEY ROW INSIDE A MUNICIPALITY CARD ────────────────────────────────
+function KeyRow({ link, onView, first }: { link: EmployeeMunicipality; onView: () => void; first?: boolean }) {
   const [visible, setVisible] = useState(false);
   const key = link.resolved_key;
-  const hasKey = !!key;
 
   const handleReveal = () => {
     if (!visible) onView();
     setVisible(v => !v);
   };
 
+  const isSingle = !link.allowed_key_type_id;
+
   return (
     <div style={{
-      background: "linear-gradient(135deg,rgba(0,80,160,0.15),rgba(0,196,245,0.07))",
-      border: "1px solid rgba(0,196,245,0.18)", borderRadius: "var(--radius)",
-      padding: 20, position: "relative", overflow: "hidden",
+      borderTop: first ? "none" : "1px solid rgba(0,196,245,0.15)",
+      paddingTop: first ? 0 : 16, marginTop: first ? 0 : 16,
     }}>
-      <div style={{
-        position: "absolute", top: "-40%", right: "-5%", width: 180, height: 180,
-        background: "radial-gradient(circle,rgba(0,196,245,0.09),transparent 70%)", pointerEvents: "none",
-      }} />
-      {/* Header */}
+      {/* Key type label — mirrors the original card's key-type badge position */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <MapPin size={14} style={{ color: "var(--accent)" }} />
-          <span style={{ fontSize: 15, fontWeight: 700 }}>{link.municipality?.name}</span>
-          <Badge variant="blue">{link.municipality?.state}</Badge>
+          <Key size={14} style={{ color: "var(--accent)" }} />
+          {link.allowed_key_type
+            ? <Badge variant="gold">{link.allowed_key_type.name}</Badge>
+            : <span style={{ fontSize: 12, color: "var(--text-muted)", fontStyle: "italic" }}>Sem tipo de chave atribuído</span>
+          }
         </div>
-        {link.allowed_key_type && <Badge variant="gold">{link.allowed_key_type.name}</Badge>}
       </div>
 
-      {!link.allowed_key_type_id ? (
-        <p style={{ fontSize: 12, color: "var(--text-muted)", fontStyle: "italic" }}>
-          Nenhum tipo de chave atribuído pelo administrador.
-        </p>
-      ) : !hasKey ? (
-        <p style={{ fontSize: 12, color: "var(--danger)" }}>
-          🔒 Chave bloqueada ou não disponível no momento.
+      {!link.allowed_key_type_id ? null : !key ? (
+        <p style={{ fontSize: 12, color: "var(--danger)", margin: 0 }}>
+          🔒 Chave bloqueada ou não disponível.
         </p>
       ) : !visible ? (
         <button onClick={handleReveal} style={{
@@ -80,6 +73,39 @@ function KeyCard({ link, onView }: { link: EmployeeMunicipality; onView: () => v
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+// ── MUNICIPALITY CARD (groups all keys of the same municipality) ───────────────
+function MunicipalityCard({ links, onView }: { links: EmployeeMunicipality[]; onView: (link: EmployeeMunicipality) => void }) {
+  const muni = links[0].municipality;
+
+  return (
+    <div style={{
+      background: "linear-gradient(135deg,rgba(0,80,160,0.15),rgba(0,196,245,0.07))",
+      border: "1px solid rgba(0,196,245,0.18)", borderRadius: "var(--radius)",
+      padding: 20, position: "relative", overflow: "hidden",
+    }}>
+      <div style={{
+        position: "absolute", top: "-40%", right: "-5%", width: 180, height: 180,
+        background: "radial-gradient(circle,rgba(0,196,245,0.09),transparent 70%)", pointerEvents: "none",
+      }} />
+      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: links.length > 1 ? 4 : 12 }}>
+        <MapPin size={14} style={{ color: "var(--accent)" }} />
+        <span style={{ fontSize: 15, fontWeight: 700 }}>{muni?.name}</span>
+        <Badge variant="blue">{muni?.state}</Badge>
+        {links.length > 1 && (
+          <span style={{ marginLeft: "auto", fontSize: 11, color: "var(--text-muted)" }}>
+            {links.length} chaves
+          </span>
+        )}
+      </div>
+      <div>
+        {links.map((link, i) => (
+          <KeyRow key={link.id} link={link} onView={() => onView(link)} first={i === 0} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -197,13 +223,21 @@ export default function EmployeePortal() {
               <p style={{ fontSize: 13 }}>Você ainda não está associado a nenhum município.</p>
               <p style={{ fontSize: 12, marginTop: 4 }}>Contate o administrador.</p>
             </div>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-              {links.map(link => (
-                <KeyCard key={link.id} link={link} onView={() => handleKeyView(link)} />
-              ))}
-            </div>
-          )}
+          ) : (() => {
+            const grouped = links.reduce<Record<string, EmployeeMunicipality[]>>((acc, link) => {
+              const key = link.municipality_id;
+              if (!acc[key]) acc[key] = [];
+              acc[key].push(link);
+              return acc;
+            }, {});
+            return (
+              <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                {Object.values(grouped).map(group => (
+                  <MunicipalityCard key={group[0].municipality_id} links={group} onView={handleKeyView} />
+                ))}
+              </div>
+            );
+          })()}
         </div>
 
         <div style={{

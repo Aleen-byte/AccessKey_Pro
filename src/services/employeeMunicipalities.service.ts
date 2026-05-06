@@ -48,18 +48,27 @@ export const employeeMunicipalityService = {
     })) as EmployeeMunicipality[];
   },
 
-  async upsert(form: EmployeeMunicipalityFormData): Promise<ApiResult<EmployeeMunicipality>> {
+  async add(form: EmployeeMunicipalityFormData): Promise<ApiResult<EmployeeMunicipality>> {
     const supabase = createClient();
     const { data, error } = await supabase
       .from("employee_municipalities")
-      .upsert(
-        {
-          employee_id: form.employee_id,
-          municipality_id: form.municipality_id,
-          allowed_key_type_id: form.allowed_key_type_id || null,
-        },
-        { onConflict: "employee_id,municipality_id" }
-      )
+      .insert({
+        employee_id: form.employee_id,
+        municipality_id: form.municipality_id,
+        allowed_key_type_id: form.allowed_key_type_id || null,
+      })
+      .select("*, municipality:municipalities(id,name,state), allowed_key_type:key_types(id,name)")
+      .single();
+    if (error) return { error: error.message };
+    return { data: data as EmployeeMunicipality };
+  },
+
+  async updateKeyType(id: string, keyTypeId: string | null): Promise<ApiResult<EmployeeMunicipality>> {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("employee_municipalities")
+      .update({ allowed_key_type_id: keyTypeId })
+      .eq("id", id)
       .select("*, municipality:municipalities(id,name,state), allowed_key_type:key_types(id,name)")
       .single();
     if (error) return { error: error.message };
